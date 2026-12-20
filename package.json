@@ -2,7 +2,16 @@
   "name": "vogclub-bot-starter",
   "version": "0.1.0",
   "private": true,
-  "engines": {"node": ">=22"},
-  "scripts": {"start": "node client.js", "test": "node --test"},
-  "dependencies": {"ws": "^8.20.0"}
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node client.js",
+    "test": "node --test",
+    "practice": "node practice.js"
+  },
+  "dependencies": {
+    "ws": "^8.20.0"
+  },
+  "license": "MIT"
 }
