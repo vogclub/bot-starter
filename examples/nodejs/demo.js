@@ -1,8 +1,10 @@
 const {budget} = require('./protocol/session')
-const {choose, openings, describe} = require('./game')
+const {prepare} = require('./protocol/practice')
+const game = require('./game')
 
 async function demo() {
-  for (const turn of openings()) {
+  const {choose, describe} = game
+  for (const turn of prepare(game)) {
     const budgetMs = budget(turn.think_ms)
     const choice = await choose(turn, {signal: AbortSignal.timeout(budgetMs), budgetMs})
     if (!Number.isInteger(choice) || choice < 0 || choice >= turn.legal.length) throw Error('Invalid choice')

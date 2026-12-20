@@ -64,7 +64,7 @@ function run(open, {log = console.error, failed = () => { process.exitCode = 1 }
   return () => {
     stopped = true
     clearTimeout(timer)
-    current?.close()
+    current?.stop()
   }
 }
 

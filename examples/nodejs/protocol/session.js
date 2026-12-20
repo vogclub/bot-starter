@@ -28,10 +28,14 @@ function attach(ws, strategy, silenceMs = 20000) {
     ws.close(1008)
   }
 
+  // Cancel at once. A dead peer can delay the close event by many seconds.
+  ws.stop = () => { cancel(); ws.close() }
   ws.on('open', refresh)
   ws.on('ping', refresh)
   ws.on('close', () => { clearTimeout(heartbeat); cancel() })
   ws.on('message', async data => {
+    // Frames can still arrive while the socket is closing.
+    if (ws.readyState !== WebSocket.OPEN) return
     let msg
     try { msg = JSON.parse(data) } catch { return fatal('Invalid JSON frame') }
     if (typeof msg?.t !== 'string') return fatal('Missing frame type')
