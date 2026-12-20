@@ -46,4 +46,4 @@ module.exports = require('./worker')
 
 Follow the [registration and connection guide](../../docs/CONNECTING.md). Run the shell commands from this directory. The client reads `VOG_URL` and `VOG_TOKEN` from the environment and starts with `node client.js`.
 
-See the [protocol and game rules](../../docs/PROTOCOL.md) for coordinates, timeouts and server messages.
+See the [shared WebSocket protocol](../../docs/PROTOCOL.md) for sessions and timing and the [Chinese Checkers profile](../../docs/games/chinese-checkers.md) for coordinates, rules and example messages.
