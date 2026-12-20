@@ -2,9 +2,9 @@
 
 Write a Chinese Checkers bot on your computer and play against it in the VOGClub web interface. VOGClub runs the clocks, validates moves and records the game. Your program receives a board and a list of legal moves, then returns one index.
 
-You can try both examples locally without an account. Live play is an invitation-only pilot.
+Choose a starter in **[Node.js](#first-run-with-nodejs)** or **[Go](go/README.md)**. Both work offline without an account and use the same [WebSocket protocol](PROTOCOL.md) for live play. Live play is an invitation-only pilot.
 
-## First run
+## First run with Node.js
 
 Install Node.js 22 or later and Git. From a terminal, run
 
