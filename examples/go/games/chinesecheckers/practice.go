@@ -1,14 +1,22 @@
-package main
+package chinesecheckers
 
 import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/vogclub/bot-starter/examples/go/protocol"
 )
 
 // Two synthetic openings with a subset of the legal paths.
 func opening(pieces int) Turn {
-	t := Turn{Type: "turn", ID: strings.Repeat("a", 32), Seat: 1, Pieces: pieces, Round: 1, ExitBy: 30, Limit: 150, ThinkMS: 1000, Board: map[string]int{}, Legal: [][]string{{"k3", "k5"}, {"m4", "l5"}}}
+	t := Turn{
+		Turn: protocol.Turn[[]string]{
+			Header: protocol.Header{Type: "turn", ID: strings.Repeat("a", 32), Seat: 1, ThinkMS: 1000},
+			Legal:  [][]string{{"k3", "k5"}, {"m4", "l5"}},
+		},
+		Pieces: pieces, Round: 1, ExitBy: 30, Limit: 150, Board: map[string]int{},
+	}
 	if pieces == 15 {
 		t.ExitBy = 40
 		t.Legal = [][]string{{"j4", "j6"}, {"i5", "i6"}}
@@ -32,10 +40,10 @@ func opening(pieces int) Turn {
 	return t
 }
 
-func offline(ctx context.Context) error {
+func Practice(ctx context.Context) error {
 	for _, n := range []int{10, 15} {
 		turn := opening(n)
-		work, cancel := context.WithTimeout(ctx, budget(turn.ThinkMS))
+		work, cancel := context.WithTimeout(ctx, protocol.Budget(turn.ThinkMS))
 		i, err := Choose(work, turn)
 		cancel()
 		if err != nil {

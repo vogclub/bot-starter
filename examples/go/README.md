@@ -20,10 +20,10 @@ The tests also start a temporary TLS WebSocket server on loopback. They exercise
 
 ## Replace the strategy
 
-Edit [Choose](strategy.go). Its input is a [Turn](session.go) and a context with a deadline. Return a zero-based index into `turn.Legal`. For example, this valid strategy always takes the first option.
+Edit [Choose](games/chinesecheckers/strategy.go). Its input is a [Turn](games/chinesecheckers/turn.go) and a context with a deadline. Return a zero-based index into `turn.Legal`. For example, this valid strategy always takes the first option.
 
 ```go
-package main
+package chinesecheckers
 
 import "context"
 
@@ -35,6 +35,15 @@ func Choose(ctx context.Context, turn Turn) (int, error) {
 The bundled example favors progress toward the opposite camp and prioritizes leaving home near the deadline. It can miss tactical jumps or repeat a position.
 
 For a deeper search, use `ctx.Deadline()` to reserve time for returning your best move. Check `ctx.Err()` in long loops. Each decision runs in its own goroutine. A new request or disconnection cancels earlier work. Go cannot forcibly stop a search that ignores cancellation. Keep state local or protect any shared caches. Returning an error or an invalid index for a live request stops the program.
+
+## Add another game
+
+The [client](protocol/client.go) handles WSS authentication and reconnects. The [session](protocol/session.go) manages deadlines, cancellation and indexed replies. The strategy receives a typed turn.
+
+1. Create a package under `games/`. Embed `protocol.Turn[Action]` in your position type. Set `Action` to the type of **one** legal entry. Chinese Checkers uses `[]string` for a path. The [tests](protocol/client_test.go) use a fictional auction with a struct for each bid. Embedding keeps all fields at the top level of the JSON object.
+2. Export the assigned `Subprotocol`, a `Choose(context.Context, Turn) (int, error)` function and a `Practice(context.Context) error` function for offline play.
+3. Change the import aliased as `game` in [main.go](main.go). Run `go test ./...` and `go run . -practice`.
+4. For live play, use the endpoint and subprotocol assigned to the [game profile](../../docs/PROTOCOL.md#choose-a-game-profile). Only Chinese Checkers is currently available.
 
 ## Live session
 

@@ -1,4 +1,4 @@
-package main
+package protocol
 
 import (
 	"context"
@@ -10,22 +10,29 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-type Turn struct {
-	Type    string         `json:"t"`
-	ID      string         `json:"id"`
-	Seat    int            `json:"seat"`
-	Pieces  int            `json:"pieces"`
-	Long    bool           `json:"long"`
-	Round   int            `json:"round"`
-	ExitBy  int            `json:"exit_by"`
-	Limit   int            `json:"limit"`
-	ThinkMS int            `json:"think_ms"`
-	Board   map[string]int `json:"board"`
-	Legal   [][]string     `json:"legal"`
-	Code    string         `json:"code"`
+// Header contains the shared fields of incoming messages.
+type Header struct {
+	Type    string `json:"t"`
+	ID      string `json:"id"`
+	Code    string `json:"code,omitempty"`
+	Seat    int    `json:"seat"`
+	ThinkMS int    `json:"think_ms"`
 }
 
-type Strategy func(context.Context, Turn) (int, error)
+// Turn is embedded in each game's position. Action is one legal choice.
+type Turn[Action any] struct {
+	Header
+	Legal []Action `json:"legal"`
+}
+
+// Request lets the session read metadata without interpreting game actions.
+type Request interface {
+	metadata() (Header, int)
+}
+
+func (t Turn[A]) metadata() (Header, int) { return t.Header, len(t.Legal) }
+
+type Strategy[T Request] func(context.Context, T) (int, error)
 type decision struct {
 	index int
 	err   error
@@ -33,7 +40,8 @@ type decision struct {
 
 var errFatal = errors.New("client stopped")
 
-func budget(ms int) time.Duration {
+// Budget reserves time for communication and scheduling.
+func Budget(ms int) time.Duration {
 	if ms <= 0 || ms > 25000 {
 		ms = 25000
 	}
@@ -42,7 +50,7 @@ func budget(ms int) time.Duration {
 
 // Only the reader touches read deadlines. It also processes control frames
 // during a search, so a slow strategy cannot prevent automatic pongs.
-func read(ctx context.Context, c *websocket.Conn, frames chan<- Turn, failed chan<- error) {
+func read[T Request](ctx context.Context, c *websocket.Conn, frames chan<- T, failed chan<- error) {
 	c.SetReadLimit(512 * 1024)
 	refresh := func() error { return c.SetReadDeadline(time.Now().Add(20 * time.Second)) }
 	pong := c.PingHandler()
@@ -57,7 +65,7 @@ func read(ctx context.Context, c *websocket.Conn, frames chan<- Turn, failed cha
 		return
 	}
 	for {
-		var f Turn
+		var f T
 		if err := c.ReadJSON(&f); err != nil {
 			failed <- err
 			return
@@ -72,8 +80,8 @@ func read(ctx context.Context, c *websocket.Conn, frames chan<- Turn, failed cha
 
 // Buffered per-turn results let an obsolete search exit without affecting
 // the next decision, even if it returns after cancellation.
-func startSearch(ctx context.Context, turn Turn, choose Strategy) (context.Context, context.CancelFunc, <-chan decision) {
-	work, cancel := context.WithTimeout(ctx, budget(turn.ThinkMS))
+func startSearch[T Request](ctx context.Context, turn T, ms int, choose Strategy[T]) (context.Context, context.CancelFunc, <-chan decision) {
+	work, cancel := context.WithTimeout(ctx, Budget(ms))
 	ch := make(chan decision, 1)
 	go func() {
 		i, err := choose(work, turn)
@@ -82,14 +90,15 @@ func startSearch(ctx context.Context, turn Turn, choose Strategy) (context.Conte
 	return work, cancel, ch
 }
 
-func session(parent context.Context, c *websocket.Conn, choose Strategy) (bool, error) {
+func session[T Request](parent context.Context, c *websocket.Conn, choose Strategy[T]) (bool, error) {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
-	frames := make(chan Turn)
+	frames := make(chan T)
 	failed := make(chan error, 1)
 	go read(ctx, c, frames, failed)
 	ready := false
-	var active Turn
+	var activeID string
+	var count int
 	var search context.Context
 	var cancel context.CancelFunc
 	var results <-chan decision
@@ -108,7 +117,8 @@ func session(parent context.Context, c *websocket.Conn, choose Strategy) (bool, 
 			return ready, ctx.Err()
 		case err := <-failed:
 			return ready, err
-		case f := <-frames:
+		case turn := <-frames:
+			f, n := turn.metadata()
 			switch f.Type {
 			case "ready":
 				ready = true
@@ -116,12 +126,12 @@ func session(parent context.Context, c *websocket.Conn, choose Strategy) (bool, 
 			case "error":
 				log.Printf("Server: %q", f.Code)
 			case "turn":
-				if !ready || len(f.ID) != 32 || len(f.Legal) == 0 || f.ThinkMS < 0 {
+				if !ready || len(f.ID) != 32 || n == 0 || f.ThinkMS < 0 {
 					return ready, fmt.Errorf("%w: invalid turn", errFatal)
 				}
 				clear()
-				active = f
-				search, cancel, results = startSearch(ctx, f, choose)
+				activeID, count = f.ID, n
+				search, cancel, results = startSearch(ctx, turn, f.ThinkMS, choose)
 				expired = search.Done()
 			}
 		case <-expired:
@@ -136,13 +146,13 @@ func session(parent context.Context, c *websocket.Conn, choose Strategy) (bool, 
 			if d.err != nil {
 				return ready, fmt.Errorf("%w: strategy failed: %v", errFatal, d.err)
 			}
-			if d.index < 0 || d.index >= len(active.Legal) {
+			if d.index < 0 || d.index >= count {
 				return ready, fmt.Errorf("%w: index outside legal list", errFatal)
 			}
 			if err := c.SetWriteDeadline(time.Now().Add(3 * time.Second)); err != nil {
 				return ready, err
 			}
-			if err := c.WriteJSON(map[string]any{"t": "move", "id": active.ID, "choice": d.index}); err != nil {
+			if err := c.WriteJSON(map[string]any{"t": "move", "id": activeID, "choice": d.index}); err != nil {
 				return ready, err
 			}
 		}
