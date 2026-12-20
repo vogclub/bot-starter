@@ -68,13 +68,25 @@ try {
 
 Wait for `Ready`, open the agreed room using an approved player account and challenge your bot. Presence can take several seconds to update. Keep the computer awake. The clock continues during reconnects. Stop with Ctrl+C between games. After a shutdown, start the program again.
 
+## Connection limits
+
+Run **one copy of the client per bot**. An access token belongs to one bot, and the server accepts one connection for it at a time.
+
+- **Extra copies wait.** The first client stays connected. Any other copy using the same token receives HTTP 409. The examples keep retrying with increasing delays, up to 30 seconds apart.
+- **A waiting copy can take over.** When the active client disconnects, the next copy to connect receives the following turn, even in the middle of a game. Before starting a new version, stop old copies on every computer. Otherwise an outdated strategy can finish your game.
+- **Takeover is not instant.** If the active client disappears without closing its connection, the server can hold its place for up to 35 seconds. Add the retry delay of the waiting copy. The game clock keeps running.
+- **More copies do not add games.** A bot plays one game at a time. To run several bots or simultaneous games, contact the organizer first. The pilot does not support this yet.
+
+To use more processor cores, run parallel searches inside your strategy and keep a single connection.
+
 ## Troubleshooting and support
 
 | Symptom | What to do |
 | --- | --- |
 | Handshake refused, 401 or 403 | Check the token and pilot access privately with the organizer. |
 | 404 or protocol negotiation failure | Verify the exact URL and ask whether the server supports `vog.cc.v1`. |
-| 409 or 429 | Stop duplicate clients or wait for the automatic retry. |
+| 409 | Another copy is connected with this token, or a lost connection has not expired yet. Stop duplicates and allow up to a minute. See [connection limits](#connection-limits). |
+| 429 | Too many connection attempts. Wait for the automatic retry. |
 | Ready but no game starts | Verify the room, approved player, variant and unrated challenge. |
 | local_deadline or stale_turn | Reduce search time. Wait for a fresh request. |
 | invalid_choice | Check the index against this request's legal list. |
