@@ -1,54 +1,77 @@
 const WebSocket = require('ws')
-const {choose} = require('./strategy')
+const {attach, protocol} = require('./session')
 
-function connect(url, token, strategy = choose) {
-  const endpoint = new URL(url)
+function connect(url, token, strategy = require('./strategy').choose) {
+  let endpoint
+  try { endpoint = new URL(url) } catch { throw Error('Invalid VOG_URL') }
   if (endpoint.protocol !== 'wss:' || endpoint.username || endpoint.password ||
-      endpoint.search || endpoint.hash || !token) throw Error('Expected WSS URL and token')
-  const ws = new WebSocket(endpoint, {
+      /[?#]/.test(endpoint.href) || !token || /\s/.test(token)) {
+    throw Error('Expected an assigned WSS URL and a separate access token')
+  }
+  const ws = new WebSocket(endpoint, protocol, {
     headers: {Authorization: 'Bearer ' + token},
     handshakeTimeout: 10000, maxPayload: 512 * 1024, followRedirects: false
   })
-  ws.on('message', data => {
-    try {
-      const msg = JSON.parse(data)
-      if (msg.t === 'ready') return ws.emit('ready')
-      if (msg.t !== 'turn' || !Array.isArray(msg.legal)) throw Error()
-      const choice = strategy(msg)
-      if (!Number.isInteger(choice) || !msg.legal[choice]) throw Error()
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({t: 'move', id: msg.id, choice}))
-      }
-    } catch {
-      console.error('Unexpected turn or strategy failure')
-      ws.close(1008)
-    }
-  })
-  return ws
+  return attach(ws, strategy)
 }
 
-if (require.main === module) {
-  const {VOG_URL, VOG_TOKEN} = process.env
-  if (!VOG_URL || !VOG_TOKEN) throw Error('Set VOG_URL and VOG_TOKEN first')
-  let delay = 1000, stop = false, current, timer
+function run(open, {log = console.error, failed = () => { process.exitCode = 1 },
+                    initialDelay = 1000} = {}) {
+  let delay = initialDelay, stopped = false, current, timer
+  function fail(message) {
+    if (stopped) return
+    stopped = true
+    log(message)
+    failed()
+  }
   function start() {
-    current = connect(VOG_URL, VOG_TOKEN)
-    current.on('ready', () => { delay = 1000; console.log('Ready') })
-    current.on('unexpected-response', (req, res) => {
-      console.error('Handshake refused:', res.statusCode)
-      if ([401,403,404].includes(res.statusCode)) { stop = true; process.exitCode = 1 }
+    let ws
+    try { current = ws = open() } catch (error) {
+      fail(error.message)
+      return
+    }
+    ws.on('ready', () => { delay = initialDelay; log('Ready') })
+    ws.on('notice', code => log('Server:', code))
+    ws.on('fatal', fail)
+    ws.on('unexpected-response', (req, res) => {
+      const status = res.statusCode
+      const message = 'Handshake refused: ' + status
+      if (status === 409 || status === 429 || status >= 500) log(message)
+      else fail(message)
       res.resume()
-      current.terminate()
+      ws.terminate()
     })
-    current.on('error', () => console.error('Connection error'))
-    current.on('close', () => {
-      if (stop) return
-      console.log('Disconnected. Retrying in', delay, 'ms')
+    ws.on('error', error => {
+      if (/subprotocol/i.test(error.message)) {
+        fail('The server did not negotiate ' + protocol)
+      } else if (!stopped) log('Connection error', error.code || '')
+    })
+    ws.on('close', code => {
+      if (stopped) return
+      if ([1002, 1003, 1007, 1008, 1009].includes(code)) {
+        fail('Protocol or policy violation. Close code ' + code)
+        return
+      }
+      log('Disconnected. Retrying in', delay, 'ms')
       timer = setTimeout(start, delay)
       delay = Math.min(30000, delay * 2)
     })
   }
-  process.on('SIGINT', () => { stop = true; clearTimeout(timer); current.close() })
   start()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+    current?.close()
+  }
 }
-module.exports = {connect}
+
+if (require.main === module) {
+  const {VOG_URL, VOG_TOKEN} = process.env
+  delete process.env.VOG_TOKEN
+  const log = (...args) => console.error(...args.map(arg =>
+    VOG_TOKEN ? String(arg).replaceAll(VOG_TOKEN, '[redacted]') : arg))
+  const stop = run(() => connect(VOG_URL, VOG_TOKEN), {log})
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+}
+module.exports = {connect, run}

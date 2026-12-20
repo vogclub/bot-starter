@@ -1,4 +1,4 @@
-const {choose} = require('./strategy')
+const {budget} = require('./session')
 
 function opening(pieces = 10) {
   const board = {}
@@ -13,10 +13,18 @@ function opening(pieces = 10) {
     round:1, exit_by:pieces===15?40:30, limit:150, think_ms:1000, board,
     legal: pieces===15 ? [['j4','j6'],['i5','i6']] : [['k3','k5'],['m4','l5']]}
 }
-if (require.main === module) {
-  for (const pieces of [10,15]) {
+async function demo() {
+  const {choose} = require('./strategy')
+  for (const pieces of [10, 15]) {
     const turn = opening(pieces)
-    console.log(pieces, 'marbles:', turn.legal[choose(turn)].join(' → '))
+    const budgetMs = budget(turn.think_ms)
+    const choice = await choose(turn, {signal: AbortSignal.timeout(budgetMs), budgetMs})
+    if (!Number.isInteger(choice) || !turn.legal[choice]) throw Error('Invalid choice')
+    console.log(pieces, 'marbles:', turn.legal[choice].join(' → '))
   }
 }
+if (require.main === module) demo().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})
 module.exports = {opening}
