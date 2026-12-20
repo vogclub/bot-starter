@@ -53,6 +53,7 @@ func TestRecover(t *testing.T) {
 	defer cancel()
 	var attempts atomic.Int32
 	cancelled := make(chan struct{})
+	searching := make(chan struct{})
 	seen := make(chan string, 2)
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer test" {
@@ -86,6 +87,12 @@ func TestRecover(t *testing.T) {
 			select {
 			case <-ctx.Done():
 				return
+			case <-searching:
+			}
+			_ = c.WriteJSON(map[string]any{"t": "future", "legal": true})
+			select {
+			case <-ctx.Done():
+				return
 			case <-cancelled:
 			}
 			_ = c.WriteJSON(map[string]string{"t": "error", "code": "stale_turn"})
@@ -112,7 +119,11 @@ func TestRecover(t *testing.T) {
 	dial := websocket.Dialer{TLSClientConfig: server.Client().Transport.(*http.Transport).TLSClientConfig}
 	strategy := func(ctx context.Context, turn auction) (int, error) {
 		if turn.ThinkMS == 50 {
+			close(searching)
 			<-ctx.Done()
+			if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				t.Error("unrelated event cancelled strategy")
+			}
 			close(cancelled)
 			return 1, nil
 		}

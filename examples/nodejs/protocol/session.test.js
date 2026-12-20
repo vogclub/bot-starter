@@ -48,7 +48,7 @@ test('async decisions ignore obsolete work and tolerate error and future frames'
   peer.on('message', raw => answers.push(JSON.parse(raw)))
   send(peer, ready)
   send(peer, turn(1))
-  send(peer, {t: 'future_feature'})
+  send(peer, {t: 'future_feature', legal: true})
   send(peer, {t: 'error', code: 'stale_turn', id: turn(1).id})
   send(peer, turn(2))
   await once(peer, 'message')
@@ -163,4 +163,39 @@ test('practice supports a zero-valued action', {timeout: 3000}, async () => {
     describe: (msg, i) => msg.legal[i]
   }, value => replies.push(value))
   assert.deepEqual(replies, [0])
+})
+
+test('malformed turns fail before strategy invocation', {timeout: 5000}, async t => {
+  const {server, dial} = await fixture(t)
+  for (const fields of [
+    {id: 'z'.repeat(32)}, {id: 'A'.repeat(32)}, {id: [turn(1).id]},
+    {think_ms: undefined}, {think_ms: null}, {think_ms: -1}, {think_ms: 0.5},
+    {think_ms: 2 ** 53}, {seat: undefined}, {seat: null}, {seat: 1.5},
+    {seat: 2 ** 53}, {id: undefined}, {legal: undefined}, {legal: []}
+  ]) {
+    let calls = 0
+    const ws = dial(() => { calls++; return 0 })
+    const [peer] = await once(server, 'connection')
+    const replies = []
+    peer.on('message', data => replies.push(data))
+    const result = Promise.race([once(ws, 'fatal'), once(peer, 'message')])
+    send(peer, ready)
+    send(peer, {...turn(1), ...fields})
+    await result
+    const closed = once(peer, 'close')
+    if (calls) ws.close()
+    await closed
+    assert.equal(calls, 0, JSON.stringify(fields))
+    assert.deepEqual(replies, [])
+  }
+})
+
+test('zero budget hint and seat zero survive unrelated frames', {timeout: 3000}, async t => {
+  const {server, dial} = await fixture(t)
+  dial(() => 0)
+  const [peer] = await once(server, 'connection')
+  send(peer, ready)
+  send(peer, {t: 'future', legal: true, seat: 'observer'})
+  send(peer, {...turn(1), seat: 0, think_ms: 0})
+  assert.equal(JSON.parse((await once(peer, 'message'))[0]).id, turn(1).id)
 })
