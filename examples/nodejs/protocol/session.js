@@ -1,5 +1,4 @@
 const WebSocket = require('ws')
-const protocol = 'vog.cc.v1'
 
 function budget(think) {
   const limit = think > 0 ? Math.min(think, 25000) : 25000
@@ -78,4 +77,4 @@ function attach(ws, strategy, silenceMs = 20000) {
   })
   return ws
 }
-module.exports = {attach, protocol, budget}
+module.exports = {attach, budget}

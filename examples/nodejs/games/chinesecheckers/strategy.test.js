@@ -1,10 +1,12 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const {opening} = require('./demo')
+const game = require('./index')
+const {practice} = require('../../protocol/practice')
 const {choose} = require('./sample')
 
-for (const pieces of [10,15]) test('Opening with ' + pieces + ' marbles', () => {
-  const turn = opening(pieces)
+for (const turn of game.openings()) test('Opening with ' + turn.pieces + ' marbles', () => {
+  const {pieces} = turn
+  assert.equal(game.subprotocol, 'vog.cc.v1')
   const cells = Object.values(turn.board)
   assert.equal(cells.length,121)
   for (const seat of [1,2]) assert.equal(cells.filter(n=>n===seat).length,pieces)
@@ -28,4 +30,14 @@ test('late in the game clearing home takes priority for both seats', () => {
     assert.equal(choose({...turn, round: 5, exit_by: deadline}), 0)
     assert.equal(choose({...turn, round: deadline, exit_by: deadline}), 1)
   }
+})
+
+test('local practice works with worker decisions', {timeout: 5000}, async () => {
+  const output = []
+  await practice({...game, choose: require('./worker').choose}, line => output.push(line))
+  assert.equal(output.length, 2)
+})
+
+test('practice reports a rejected strategy promise', {timeout: 3000}, async () => {
+  await assert.rejects(practice({...game, choose: async () => { throw Error('search bug') }}), /search bug/)
 })

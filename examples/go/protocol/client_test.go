@@ -1,4 +1,4 @@
-package main
+package protocol
 
 import (
 	"context"
@@ -13,29 +13,36 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func TestOpening(t *testing.T) {
-	for _, pieces := range []int{10, 15} {
-		turn := opening(pieces)
-		var counts [3]int
-		for _, v := range turn.Board {
-			counts[v]++
-		}
-		if len(turn.Board) != 121 || counts[1] != pieces || counts[2] != pieces {
-			t.Fatal(counts)
-		}
-		i, err := Choose(context.Background(), turn)
-		if err != nil || i < 0 || i >= len(turn.Legal) {
-			t.Fatalf("choice %d: %v", i, err)
-		}
+// A test-only game with no board and object actions.
+const testProtocol = "test.bid.v1"
+
+type bid struct {
+	Amount int `json:"amount"`
+}
+type auction struct {
+	Turn[bid]
+	Balance int `json:"balance"`
+}
+
+func offer() auction {
+	return auction{
+		Turn: Turn[bid]{
+			Header: Header{Type: "turn", ID: strings.Repeat("a", 32), Seat: 3, ThinkMS: 1000},
+			Legal:  []bid{{5}, {2}},
+		},
+		Balance: 3,
 	}
-	if budget(0) != 24500*time.Millisecond || budget(1000) != 800*time.Millisecond {
+}
+
+func TestBudget(t *testing.T) {
+	if Budget(0) != 24500*time.Millisecond || Budget(1000) != 800*time.Millisecond {
 		t.Fatal("unexpected time budget")
 	}
 }
 
 func TestRequireWSS(t *testing.T) {
 	for _, s := range []string{"ws://localhost", "wss://user@localhost", "wss://localhost/?x", "wss://localhost/#x"} {
-		if run(context.Background(), s, "test", nil, Choose, 0) == nil {
+		if Run(context.Background(), s, "test", testProtocol, func(context.Context, auction) (int, error) { return 0, nil }) == nil {
 			t.Fatal(s)
 		}
 	}
@@ -63,7 +70,7 @@ func TestRecover(t *testing.T) {
 			http.Error(w, "", 401)
 			return
 		}
-		up := websocket.Upgrader{Subprotocols: []string{protocol}}
+		up := websocket.Upgrader{Subprotocols: []string{testProtocol}}
 		c, err := up.Upgrade(w, r, nil)
 		if err != nil {
 			t.Error(err)
@@ -72,7 +79,7 @@ func TestRecover(t *testing.T) {
 		defer c.Close()
 		_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
 		_ = c.WriteJSON(map[string]string{"t": "ready"})
-		turn := opening(10)
+		turn := offer()
 		if n == 2 {
 			turn.ThinkMS = 50
 			_ = c.WriteJSON(turn)
@@ -95,7 +102,7 @@ func TestRecover(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if msg.ID != turn.ID || msg.T != "move" || msg.Choice == nil || *msg.Choice != 0 {
+		if msg.ID != turn.ID || msg.T != "move" || msg.Choice == nil || *msg.Choice != 1 {
 			t.Error("unexpected reply")
 		}
 		seen <- msg.ID
@@ -103,15 +110,23 @@ func TestRecover(t *testing.T) {
 	}))
 	defer server.Close()
 	dial := websocket.Dialer{TLSClientConfig: server.Client().Transport.(*http.Transport).TLSClientConfig}
-	strategy := func(ctx context.Context, turn Turn) (int, error) {
+	strategy := func(ctx context.Context, turn auction) (int, error) {
 		if turn.ThinkMS == 50 {
 			<-ctx.Done()
 			close(cancelled)
 			return 1, nil
 		}
-		return 0, nil
+		if turn.Seat != 3 || turn.Balance != 3 {
+			return 0, errors.New("wrong auction")
+		}
+		for i, bid := range turn.Legal {
+			if bid.Amount <= turn.Balance {
+				return i, nil
+			}
+		}
+		return 0, errors.New("no affordable bid")
 	}
-	err := run(ctx, "wss"+strings.TrimPrefix(server.URL, "https"), "test", &dial, strategy, time.Millisecond)
+	err := run(ctx, "wss"+strings.TrimPrefix(server.URL, "https"), "test", testProtocol, &dial, strategy, time.Millisecond)
 	if err == nil || !strings.Contains(err.Error(), "401") || attempts.Load() != 4 || len(seen) != 2 {
 		t.Fatal(attempts.Load(), len(seen), err)
 	}
@@ -121,7 +136,7 @@ func TestStrategyFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		up := websocket.Upgrader{Subprotocols: []string{protocol}}
+		up := websocket.Upgrader{Subprotocols: []string{testProtocol}}
 		c, err := up.Upgrade(w, r, nil)
 		if err != nil {
 			t.Error(err)
@@ -129,13 +144,13 @@ func TestStrategyFailure(t *testing.T) {
 		}
 		defer c.Close()
 		_ = c.WriteJSON(map[string]string{"t": "ready"})
-		_ = c.WriteJSON(opening(10))
+		_ = c.WriteJSON(offer())
 		_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
 		_, _, _ = c.ReadMessage()
 	}))
 	defer server.Close()
 	dial := websocket.Dialer{TLSClientConfig: server.Client().Transport.(*http.Transport).TLSClientConfig}
-	err := run(ctx, "wss"+strings.TrimPrefix(server.URL, "https"), "test", &dial, func(context.Context, Turn) (int, error) {
+	err := run(ctx, "wss"+strings.TrimPrefix(server.URL, "https"), "test", testProtocol, &dial, func(context.Context, auction) (int, error) {
 		return 0, errors.New("example failure")
 	}, time.Millisecond)
 	if !errors.Is(err, errFatal) || !strings.Contains(err.Error(), "example failure") {

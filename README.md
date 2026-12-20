@@ -13,8 +13,10 @@ cd bot-starter
 
 | Guide | Requirements | Edit your strategy |
 | --- | --- | --- |
-| [Node.js](examples/nodejs/README.md) | Node.js 22+ and npm | [strategy.js](examples/nodejs/strategy.js) |
-| [Go](examples/go/README.md) | Go 1.23+ | [strategy.go](examples/go/strategy.go) |
+| [Node.js](examples/nodejs/README.md) | Node.js 22+ and npm | [strategy.js](examples/nodejs/games/chinesecheckers/strategy.js) |
+| [Go](examples/go/README.md) | Go 1.23+ | [strategy.go](examples/go/games/chinesecheckers/strategy.go) |
+
+Each example keeps WebSocket handling in `protocol/` and game rules, practice positions and strategy in `games/chinesecheckers/`. To adapt the client, see [another game in Node.js](examples/nodejs/README.md#add-another-game) or [another game in Go](examples/go/README.md#add-another-game).
 
 ## Documentation
 

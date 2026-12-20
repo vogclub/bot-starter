@@ -3,12 +3,15 @@ const assert = require('node:assert/strict')
 const {once} = require('node:events')
 const {setTimeout: wait} = require('node:timers/promises')
 const WebSocket = require('ws')
-const {opening} = require('./demo')
-const {attach, protocol, budget} = require('./session')
+const {attach, budget} = require('./session')
 const {run} = require('./client')
-const {practice} = require('./practice')
+const protocol = 'test.bid.v1'
 
-const turn = n => ({...opening(), id: String(n).padStart(32, '0')})
+// Synthetic auction with object actions and no board.
+const turn = n => ({
+  t: 'turn', id: String(n).padStart(32, '0'), think_ms: 1000,
+  seat: 3, balance: 3, legal: [{amount: 5}, {amount: 2}]
+})
 const send = (ws, msg) => ws.send(JSON.stringify(msg))
 const ready = {t: 'ready'}
 
@@ -35,10 +38,10 @@ test('async decisions ignore obsolete work and tolerate error and future frames'
     assert.ok(signal.aborted)
     release(0)
     await wait(5)
-    return 1
+    return msg.legal.findIndex(bid => bid.amount <= msg.balance)
   })
   const [peer] = await once(server, 'connection')
-  assert.equal(peer.protocol, 'vog.cc.v1')
+  assert.equal(peer.protocol, protocol)
   const notices = []
   ws.on('notice', code => notices.push(code))
   const answers = []
@@ -129,12 +132,6 @@ test('handshake retries 409 and 429 but stops on 401', {timeout: 4000}, async t 
   ])
 })
 
-test('local practice works with worker decisions', {timeout: 5000}, async () => {
-  const output = []
-  await practice(require('./worker').choose, line => output.push(line))
-  assert.equal(output.length, 2)
-})
-
 test('pings keep an idle client alive', {timeout: 3000}, async t => {
   const {server, dial} = await fixture(t)
   const client = dial(() => 0, 250)
@@ -148,14 +145,22 @@ test('pings keep an idle client alive', {timeout: 3000}, async t => {
   assert.equal(client.readyState, WebSocket.OPEN)
 })
 
-test('practice reports a rejected strategy promise', {timeout: 3000}, async () => {
-  await assert.rejects(practice(async () => { throw Error('search bug') }), /search bug/)
-})
-
 test('reject insecure or credential-bearing URLs before connecting', () => {
   const {connect} = require('./client')
   for (const url of ['ws://localhost', 'wss://localhost/?token=x',
     'wss://user@localhost', 'wss://localhost/#token']) {
-    assert.throws(() => connect(url, 'sample'), /WSS URL/)
+    assert.throws(() => connect(url, 'sample', {subprotocol: protocol, choose: () => 0}), /WSS URL/)
   }
+})
+
+test('practice supports a zero-valued action', {timeout: 3000}, async () => {
+  const {practice} = require('./practice')
+  const replies = []
+  await practice({
+    subprotocol: protocol,
+    openings: () => [{...turn(1), legal: [0, 1]}],
+    choose: () => 0,
+    describe: (msg, i) => msg.legal[i]
+  }, value => replies.push(value))
+  assert.deepEqual(replies, [0])
 })
