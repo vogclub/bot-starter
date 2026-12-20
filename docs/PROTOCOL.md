@@ -4,13 +4,14 @@ A client has two jobs. The **session** maintains the connection, tracks the curr
 
 ## Choose a game profile
 
-| Available profile | WSS path | WebSocket subprotocol |
+| Game profile | WSS path | WebSocket subprotocol |
 | --- | --- | --- |
 | [Chinese Checkers](games/chinese-checkers.md) | `/v1/chinese` | `vog.cc.v1` |
+| [Four in a Row · 7×6 single](games/fourinrow.md) | `/v1/fourinrow` | `vog.fourinrow.v1` |
 
-Chinese Checkers is the only game currently available through this pilot. The shared behavior below describes the existing v1 bridge and can be reused by future profiles. Each profile specifies its own connection settings and any differences from these defaults.
+Both profiles use the v1 session below. The examples run offline. Live availability depends on the assigned profile and room.
 
-Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The path and subprotocol identify the game. The `turn` message has no separate game selector. The examples implement the Chinese Checkers profile.
+Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The path and subprotocol identify the game. The `turn` message has no separate game selector. The examples default to Chinese Checkers. Pass `fourinrow` to use the other profile.
 
 ## Connection
 
@@ -48,7 +49,7 @@ Frames are UTF-8 JSON text. Ignore unfamiliar frame types and additional fields.
 
 Game-specific fields appear alongside these fields in the same JSON object. The profile defines what the bot can see, how to decode the position and which rules apply. Do not assume every game has a board, two seats, rounds or moves expressed as paths.
 
-For a sample exchange with an abbreviated position, see the [Chinese Checkers turn and move](games/chinese-checkers.md#turn-and-move-example).
+Compare [paths in Chinese Checkers](games/chinese-checkers.md#turn-and-move-example) with [columns in Four in a Row](games/fourinrow.md#turn-and-move-example).
 
 ## Move and error frames
 

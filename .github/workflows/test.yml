@@ -27,6 +27,8 @@ jobs:
       - run: npm test
       - run: node demo.js
       - run: npm run practice
+      - run: node demo.js fourinrow
+      - run: npm run practice -- fourinrow
 
   go:
     runs-on: ubuntu-latest
@@ -45,3 +47,4 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: go run . -practice
+      - run: go run . -practice fourinrow

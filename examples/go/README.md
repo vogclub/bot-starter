@@ -1,4 +1,4 @@
-# Chinese Checkers bot in Go
+# VOGClub bots in Go
 
 Use Go 1.23 or newer. From the repository root, run
 
@@ -9,7 +9,7 @@ go test ./...
 go run . -practice
 ```
 
-The practice flag calls your strategy on two synthetic openings with 121 holes and a small selection of legal moves. No account, token or Node.js installation is required. The default output is
+By default the practice flag calls your strategy on two synthetic openings with 121 holes and a small selection of legal moves. No account, token or Node.js installation is required. The default output is
 
 ```text
 10 marbles: k3 → k5
@@ -18,7 +18,17 @@ The practice flag calls your strategy on two synthetic openings with 121 holes a
 
 The tests also start a temporary TLS WebSocket server on loopback. They exercise authentication, retries, expired decisions, dropped connections and strategy failures. Run `go test -race ./...` on a supported platform to check for data races.
 
-## Replace the strategy
+## Four in a Row
+
+After the setup above, run the following in this directory. Omitting the game name selects Chinese Checkers.
+
+```sh
+go run . -practice fourinrow
+```
+
+Edit the [Four in a Row strategy](games/fourinrow/strategy.go). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
+
+## Chinese Checkers strategy
 
 Edit [Choose](games/chinesecheckers/strategy.go). Its input is a [Turn](games/chinesecheckers/turn.go) and a context with a deadline. Return a zero-based index into `turn.Legal`. For example, this valid strategy always takes the first option.
 
@@ -42,13 +52,13 @@ The [client](protocol/client.go) handles WSS authentication and reconnects. The 
 
 1. Create a package under `games/`. Embed `protocol.Turn[Action]` in your position type. Set `Action` to the type of **one** legal entry. Chinese Checkers uses `[]string` for a path. The [tests](protocol/client_test.go) use a fictional auction with a struct for each bid. Embedding keeps all fields at the top level of the JSON object.
 2. Export the assigned `Subprotocol`, a `Choose(context.Context, Turn) (int, error)` function and a `Practice(context.Context) error` function for offline play.
-3. Change the import aliased as `game` in [main.go](main.go). Run `go test ./...` and `go run . -practice`.
-4. For live play, use the endpoint and subprotocol assigned to the [game profile](../../docs/PROTOCOL.md#choose-a-game-profile). Only Chinese Checkers is currently available.
+3. Add a case for the package in [main.go](main.go). Run `go test ./...` and `go run . -practice`.
+4. For live play, use the endpoint and subprotocol assigned to the [game profile](../../docs/PROTOCOL.md#choose-a-game-profile). Confirm availability with the organizer.
 
 ## Live session
 
-Follow the [registration and credential instructions](../../docs/CONNECTING.md). Run the terminal block from this directory, replacing `node client.js` with `go run .`. The program reads `VOG_URL` and `VOG_TOKEN` from the environment. Never put a token on the command line or in source control.
+Follow the [registration and credential instructions](../../docs/CONNECTING.md). Run the terminal block from this directory, using `go run .` for Chinese Checkers or `go run . fourinrow` for Four in a Row. The program reads `VOG_URL` and `VOG_TOKEN` from the environment. Never put a token on the command line or in source control.
 
-Wait for `Ready`, then invite the bot in the approved room. The client negotiates `vog.cc.v1`, keeps reading pings while choosing a move and retries transient failures with backoff. A lost connection does not pause the game clock. Stop with Ctrl+C between games.
+Wait for `Ready`, then invite the bot in the approved room. The client negotiates the selected subprotocol, keeps reading pings while choosing a move and retries transient failures with backoff. A lost connection does not pause the game clock. Stop with Ctrl+C between games.
 
 See the [shared WebSocket protocol](../../docs/PROTOCOL.md) for sessions and timing and the [Chinese Checkers profile](../../docs/games/chinese-checkers.md) for coordinates, rules and example messages. The repository's [MIT license](../../LICENSE) covers this example.
