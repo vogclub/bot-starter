@@ -3,3 +3,6 @@ node_modules/
 *.pem
 *.key
 *.log
+
+/go/go
+/go/go.exe

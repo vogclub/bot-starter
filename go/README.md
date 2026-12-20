@@ -1,0 +1,45 @@
+# Chinese Checkers bot in Go
+
+Use Go 1.23 or newer. From the repository root, run
+
+```sh
+cd go
+go mod download
+go test ./...
+go run . -practice
+```
+
+The practice flag calls your strategy on two synthetic openings with 121 holes and a small selection of legal moves. No account, token or Node.js installation is required. The default output is
+
+```text
+10 marbles: k3 → k5
+15 marbles: j4 → j6
+```
+
+The tests also start a temporary TLS WebSocket server on loopback. They exercise authentication, retries, expired decisions, dropped connections and strategy failures. Run `go test -race ./...` on a supported platform to check for data races.
+
+## Replace the strategy
+
+Edit [Choose](strategy.go). Its input is a [Turn](session.go) and a context with a deadline. Return a zero-based index into `turn.Legal`. For example, this valid strategy always takes the first option.
+
+```go
+package main
+
+import "context"
+
+func Choose(ctx context.Context, turn Turn) (int, error) {
+    return 0, ctx.Err()
+}
+```
+
+The bundled example favors progress toward the opposite camp and prioritizes leaving home near the deadline. It can miss tactical jumps or repeat a position.
+
+For a deeper search, use `ctx.Deadline()` to reserve time for returning your best move. Check `ctx.Err()` in long loops. Each decision runs in its own goroutine. A new request or disconnection cancels earlier work. Go cannot forcibly stop a search that ignores cancellation. Keep state local or protect any shared caches. Returning an error or an invalid index for a live request stops the program.
+
+## Live session
+
+Follow the [registration and credential instructions](../README.md#request-live-play). Run the terminal block from this directory, replacing `node client.js` with `go run .`. The program reads `VOG_URL` and `VOG_TOKEN` from the environment. Never put a token on the command line or in source control.
+
+Wait for `Ready`, then invite the bot in the approved room. The client negotiates `vog.cc.v1`, keeps reading pings while choosing a move and retries transient failures with backoff. A lost connection does not pause the game clock. Stop with Ctrl+C between games.
+
+See [PROTOCOL.md](../PROTOCOL.md) for rules and wire examples. The repository's [MIT license](../LICENSE) covers this example.
