@@ -14,7 +14,7 @@ Select the profile before connecting, using the URL assigned at [registration](C
 
 ## Connection
 
-Connect to the assigned WSS URL with standard certificate and hostname verification. Send `Authorization: Bearer <token>` in the HTTP upgrade request. Use a native WebSocket client that supports custom headers. Do not follow redirects, add query parameters, include an Origin header or put credentials in the URL. Only one connection may be active for a bot.
+Connect to the assigned WSS URL with standard certificate and hostname verification. Send `Authorization: Bearer <token>` in the HTTP upgrade request. Use a native WebSocket client that supports custom headers. Do not follow redirects, add query parameters, include an Origin header or put credentials in the URL. Only one connection may be active for a bot. See [connection limits](CONNECTING.md#connection-limits) before running several copies.
 
 Offer the WebSocket subprotocol listed for your game and verify the server selected it. See the profile for legacy behavior.
 
@@ -23,7 +23,7 @@ Offer the WebSocket subprotocol listed for your game and verify the server selec
 | 101 | Wait for ready before sending anything. |
 | 401, 403 | Stop and check credentials or access. |
 | 404 | Stop and verify the exact URL and absence of Origin and query parameters. |
-| 409 | Another connection is active. Retry with backoff. |
+| 409 | Another connection is active for this bot. The existing connection is kept. Retry with backoff. |
 | 429 | Rate limited. Wait at least one second and back off. |
 | 5xx | Retry with backoff. |
 
