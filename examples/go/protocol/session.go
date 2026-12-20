@@ -2,9 +2,11 @@ package protocol
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"regexp"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -50,7 +52,7 @@ func Budget(ms int) time.Duration {
 
 // Only the reader touches read deadlines. It also processes control frames
 // during a search, so a slow strategy cannot prevent automatic pongs.
-func read[T Request](ctx context.Context, c *websocket.Conn, frames chan<- T, failed chan<- error) {
+func read(ctx context.Context, c *websocket.Conn, frames chan<- []byte, failed chan<- error) {
 	c.SetReadLimit(512 * 1024)
 	refresh := func() error { return c.SetReadDeadline(time.Now().Add(20 * time.Second)) }
 	pong := c.PingHandler()
@@ -65,8 +67,8 @@ func read[T Request](ctx context.Context, c *websocket.Conn, frames chan<- T, fa
 		return
 	}
 	for {
-		var f T
-		if err := c.ReadJSON(&f); err != nil {
+		_, f, err := c.ReadMessage()
+		if err != nil {
 			failed <- err
 			return
 		}
@@ -76,6 +78,22 @@ func read[T Request](ctx context.Context, c *websocket.Conn, frames chan<- T, fa
 			return
 		}
 	}
+}
+
+var requestID = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// Match the integer range that both clients can represent exactly.
+const maxSafeInteger = 1<<53 - 1
+
+// encoding/json otherwise maps absent and null integers to zero. Both zero
+// seat and zero think_ms are valid when supplied explicitly.
+func hasTurnFields(fields map[string]json.RawMessage) bool {
+	for _, key := range []string{"id", "seat", "think_ms", "legal"} {
+		if len(fields[key]) == 0 || string(fields[key]) == "null" {
+			return false
+		}
+	}
+	return true
 }
 
 // Buffered per-turn results let an obsolete search exit without affecting
@@ -93,7 +111,7 @@ func startSearch[T Request](ctx context.Context, turn T, ms int, choose Strategy
 func session[T Request](parent context.Context, c *websocket.Conn, choose Strategy[T]) (bool, error) {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
-	frames := make(chan T)
+	frames := make(chan []byte)
 	failed := make(chan error, 1)
 	go read(ctx, c, frames, failed)
 	ready := false
@@ -117,16 +135,29 @@ func session[T Request](parent context.Context, c *websocket.Conn, choose Strate
 			return ready, ctx.Err()
 		case err := <-failed:
 			return ready, err
-		case turn := <-frames:
-			f, n := turn.metadata()
-			switch f.Type {
+		case raw := <-frames:
+			// Future events may reuse game field names with unrelated types.
+			var fields map[string]json.RawMessage
+			var kind string
+			if json.Unmarshal(raw, &fields) != nil || json.Unmarshal(fields["t"], &kind) != nil || kind == "" {
+				return ready, fmt.Errorf("%w: invalid frame type", errFatal)
+			}
+			switch kind {
 			case "ready":
 				ready = true
 				log.Print("Ready")
 			case "error":
-				log.Printf("Server: %q", f.Code)
+				var code string
+				_ = json.Unmarshal(fields["code"], &code)
+				log.Printf("Server: %q", code)
 			case "turn":
-				if !ready || len(f.ID) != 32 || n == 0 || f.ThinkMS < 0 {
+				var turn T
+				if !ready || !hasTurnFields(fields) || json.Unmarshal(raw, &turn) != nil {
+					return ready, fmt.Errorf("%w: invalid turn", errFatal)
+				}
+				f, n := turn.metadata()
+				if !requestID.MatchString(f.ID) || n == 0 || f.ThinkMS < 0 || int64(f.ThinkMS) > maxSafeInteger ||
+					int64(f.Seat) < -maxSafeInteger || int64(f.Seat) > maxSafeInteger {
 					return ready, fmt.Errorf("%w: invalid turn", errFatal)
 				}
 				clear()

@@ -45,7 +45,8 @@ function attach(ws, strategy, silenceMs = 20000) {
       return
     }
     if (msg.t !== 'turn') return
-    if (!ready || !/^[0-9a-f]{32}$/.test(msg.id) ||
+    if (!ready || typeof msg.id !== 'string' || !/^[0-9a-f]{32}$/.test(msg.id) ||
+        !Number.isSafeInteger(msg.seat) ||
         !Array.isArray(msg.legal) || !msg.legal.length ||
         !Number.isSafeInteger(msg.think_ms) || msg.think_ms < 0) {
       return fatal('Invalid turn or missing ready frame')
