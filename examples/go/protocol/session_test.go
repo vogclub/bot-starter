@@ -60,6 +60,26 @@ func TestIgnoreUnrelatedFields(t *testing.T) {
 	}
 }
 
+// A turn can carry extra fields that share names with other frame types.
+func TestIgnoreExtraTurnField(t *testing.T) {
+	frame := map[string]any{"t": "turn", "id": offer().ID, "seat": 3, "think_ms": 1000, "legal": []bid{{5}}, "code": 7}
+	calls, id, err := exchange(t, frame)
+	if calls != 1 || id != offer().ID {
+		t.Fatalf("calls=%d reply=%q err=%v", calls, id, err)
+	}
+}
+
+func TestInvalidTurnNamesField(t *testing.T) {
+	for key, value := range map[string]any{"balance": []int{1}, "seat": nil} {
+		frame := map[string]any{"t": "turn", "id": offer().ID, "seat": 3, "think_ms": 1000, "legal": []bid{{5}}}
+		frame[key] = value
+		_, _, err := exchange(t, frame)
+		if !errors.Is(err, errFatal) || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s: %v", key, err)
+		}
+	}
+}
+
 func TestInvalidTurn(t *testing.T) {
 	for name, bad := range map[string]struct {
 		key   string

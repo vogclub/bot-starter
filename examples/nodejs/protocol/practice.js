@@ -4,22 +4,30 @@ const {once} = require('node:events')
 const {randomBytes} = require('node:crypto')
 const {attach} = require('./session')
 
-async function practice({subprotocol, choose, openings, describe}, log = console.log) {
+// Shared by the demo so both commands reject an incomplete profile.
+function prepare({subprotocol, choose, openings, describe}) {
   if (typeof subprotocol !== 'string' || !subprotocol ||
-      typeof choose !== 'function' || typeof describe !== 'function') {
+      typeof choose !== 'function' ||
+      typeof openings !== 'function' || typeof describe !== 'function') {
     throw Error('Invalid practice profile')
   }
   const turns = openings()
   if (!Array.isArray(turns) || !turns.length || turns.some(turn => turn?.t !== 'turn')) {
     throw Error('Expected a non-empty array of practice turns')
   }
+  return turns
+}
+
+async function practice(game, log = console.log, silenceMs = 20000) {
+  const turns = prepare(game)
+  const {subprotocol, choose, describe} = game
   const server = new WebSocket.Server({host: '127.0.0.1', port: 0, maxPayload: 1024})
-  let client
+  let client, pings
   try {
     await once(server, 'listening')
     const port = server.address().port
     client = new WebSocket('ws://127.0.0.1:' + port, subprotocol)
-    attach(client, choose)
+    attach(client, choose, silenceMs)
     await new Promise((resolve, reject) => {
       const fail = msg => reject(Error(msg))
       client.on('fatal', fail)
@@ -28,6 +36,8 @@ async function practice({subprotocol, choose, openings, describe}, log = console
       client.on('close', () => fail('Practice connection closed'))
       server.once('connection', peer => {
         peer.on('error', reject)
+        // Ping every 5 seconds like the live server, so long searches can finish.
+        pings = setInterval(() => peer.ping(), silenceMs / 4)
         peer.send(JSON.stringify({t: 'ready'}))
         let index = 0
         function next() {
@@ -49,10 +59,11 @@ async function practice({subprotocol, choose, openings, describe}, log = console
       })
     })
   } finally {
+    clearInterval(pings)
     client?.terminate()
     for (const peer of server.clients) peer.terminate()
     server.close()
   }
 }
 
-module.exports = {practice}
+module.exports = {practice, prepare}

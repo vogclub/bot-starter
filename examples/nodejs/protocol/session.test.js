@@ -199,3 +199,29 @@ test('zero budget hint and seat zero survive unrelated frames', {timeout: 3000},
   send(peer, {...turn(1), seat: 0, think_ms: 0})
   assert.equal(JSON.parse((await once(peer, 'message'))[0]).id, turn(1).id)
 })
+
+test('turns received after a fatal error never reach the strategy', {timeout: 3000}, async t => {
+  const {server, dial} = await fixture(t)
+  let calls = 0
+  dial(() => { calls++; return 0 })
+  const [peer] = await once(server, 'connection')
+  for (const frame of [ready, {...turn(1), legal: []}, turn(2)]) send(peer, frame)
+  await once(peer, 'close')
+  assert.equal(calls, 0)
+})
+
+test('stopping aborts the search before the peer confirms closure', {timeout: 3000}, async t => {
+  const {server, dial} = await fixture(t)
+  const started = Promise.withResolvers()
+  const stop = run(() => dial((msg, {signal}) => {
+    started.resolve(signal)
+    return new Promise(() => {})
+  }), {log: () => {}})
+  t.after(stop)
+  const [peer] = await once(server, 'connection')
+  send(peer, ready)
+  send(peer, turn(1))
+  const signal = await started.promise
+  stop()
+  assert.ok(signal.aborted)
+})

@@ -12,11 +12,10 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// Header contains the shared fields of incoming messages.
+// Header contains the shared fields of a turn.
 type Header struct {
 	Type    string `json:"t"`
 	ID      string `json:"id"`
-	Code    string `json:"code,omitempty"`
 	Seat    int    `json:"seat"`
 	ThinkMS int    `json:"think_ms"`
 }
@@ -87,13 +86,13 @@ const maxSafeInteger = 1<<53 - 1
 
 // encoding/json otherwise maps absent and null integers to zero. Both zero
 // seat and zero think_ms are valid when supplied explicitly.
-func hasTurnFields(fields map[string]json.RawMessage) bool {
+func missingField(fields map[string]json.RawMessage) string {
 	for _, key := range []string{"id", "seat", "think_ms", "legal"} {
 		if len(fields[key]) == 0 || string(fields[key]) == "null" {
-			return false
+			return key
 		}
 	}
-	return true
+	return ""
 }
 
 // Buffered per-turn results let an obsolete search exit without affecting
@@ -151,14 +150,21 @@ func session[T Request](parent context.Context, c *websocket.Conn, choose Strate
 				_ = json.Unmarshal(fields["code"], &code)
 				log.Printf("Server: %q", code)
 			case "turn":
+				if !ready {
+					return ready, fmt.Errorf("%w: turn before ready", errFatal)
+				}
+				if key := missingField(fields); key != "" {
+					return ready, fmt.Errorf("%w: invalid turn: missing %s", errFatal, key)
+				}
+				// The decoder names the field that does not fit the game's type.
 				var turn T
-				if !ready || !hasTurnFields(fields) || json.Unmarshal(raw, &turn) != nil {
-					return ready, fmt.Errorf("%w: invalid turn", errFatal)
+				if err := json.Unmarshal(raw, &turn); err != nil {
+					return ready, fmt.Errorf("%w: invalid turn: %v", errFatal, err)
 				}
 				f, n := turn.metadata()
 				if !requestID.MatchString(f.ID) || n == 0 || f.ThinkMS < 0 || int64(f.ThinkMS) > maxSafeInteger ||
 					int64(f.Seat) < -maxSafeInteger || int64(f.Seat) > maxSafeInteger {
-					return ready, fmt.Errorf("%w: invalid turn", errFatal)
+					return ready, fmt.Errorf("%w: invalid turn: check id, seat, think_ms and legal", errFatal)
 				}
 				clear()
 				activeID, count = f.ID, n
