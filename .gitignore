@@ -4,5 +4,5 @@ node_modules/
 *.key
 *.log
 
-/go/go
-/go/go.exe
+/examples/go/go
+/examples/go/go.exe

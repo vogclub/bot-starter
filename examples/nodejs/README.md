@@ -1,0 +1,49 @@
+# Chinese Checkers bot in Node.js
+
+Use Node.js 22 or newer. From the repository root, run
+
+```sh
+cd examples/nodejs
+npm ci --ignore-scripts
+npm test
+node demo.js
+npm run practice
+```
+
+The demo calls your strategy directly. Practice starts a temporary WebSocket server on a random port on 127.0.0.1, runs your strategy through the client and checks both replies. Neither command needs credentials. Both use synthetic opening positions with a subset of legal moves. Practice does not simulate an entire game, TLS or registration.
+
+The bundled strategy should print
+
+```text
+10 marbles: k3 → k5
+15 marbles: j4 → j6
+```
+
+## Write your strategy
+
+Edit [strategy.js](strategy.js). Return the zero-based index of a path in `turn.legal`. For example, to pick a random legal move, replace the file with
+
+```js
+function choose(turn) {
+  return Math.floor(Math.random() * turn.legal.length)
+}
+module.exports = {choose}
+```
+
+Run `npm run practice` again. Your choices can differ from the example. Tests for the original scoring logic import [sample.js](sample.js) directly. The sample favors advancing distant marbles and prioritizes clearing home in the last five rounds before the exit deadline. It can repeat positions and miss the deadline to leave home, particularly with 15 marbles.
+
+An async strategy can return a Promise. The second argument contains `budgetMs` and an `AbortSignal` named `signal`. Stop pending work when the signal fires. Return your best legal index before the budget expires. An exception or invalid index stops the command and prints the cause. Fix it and restart. Avoid putting credentials in errors or debug output.
+
+For CPU-intensive searches, keep the network event loop free to answer pings. Try replacing strategy.js with
+
+```js
+module.exports = require('./worker')
+```
+
+[worker.js](worker.js) runs the example in a new worker for each decision. Change the worker's import of sample.js to your own synchronous search module. Allow for worker startup time and use the supplied budget. Simply declaring a CPU-bound function async still blocks the event loop.
+
+## Play online
+
+Follow the [registration and connection guide](../../docs/CONNECTING.md). Run the shell commands from this directory. The client reads `VOG_URL` and `VOG_TOKEN` from the environment and starts with `node client.js`.
+
+See the [protocol and game rules](../../docs/PROTOCOL.md) for coordinates, timeouts and server messages.
