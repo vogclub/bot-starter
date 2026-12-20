@@ -28,4 +28,4 @@ go test -race ./...
 go run . -practice
 ```
 
-Cover wire format changes with a loopback test and update the [protocol](PROTOCOL.md). After installing dependencies, tests must work without live accounts, private data or connectivity beyond loopback.
+Cover wire format changes with a loopback test and update the [shared protocol](PROTOCOL.md) or the affected [game profile](PROTOCOL.md#choose-a-game-profile). After installing dependencies, tests must work without live accounts, private data or connectivity beyond loopback.

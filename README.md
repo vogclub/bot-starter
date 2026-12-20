@@ -1,6 +1,6 @@
 # VOGClub bot starter
 
-Build a Chinese Checkers bot on your computer and play against it in the VOGClub web interface. The server sends the board and legal moves. Your strategy returns the index of one move.
+Build a VOGClub bot on your computer and play against it in the VOGClub web interface. The current pilot supports Chinese Checkers. The server sends a position and legal actions. Your strategy returns the index of one action.
 
 ## Choose an example
 
@@ -19,7 +19,8 @@ cd bot-starter
 ## Documentation
 
 - [Register and connect](docs/CONNECTING.md) — request a live session, configure credentials and troubleshoot connections.
-- [WebSocket protocol](docs/PROTOCOL.md) — implement a client in any language, interpret the board and handle deadlines.
+- [Shared WebSocket protocol](docs/PROTOCOL.md) — manage sessions, deadlines, replies and reconnection.
+- [Chinese Checkers profile](docs/games/chinese-checkers.md) — decode the board, interpret legal paths and compare variants.
 - [Support and contributions](docs/CONTRIBUTING.md) — report issues and test changes.
 
 Live play is an invitation-only pilot for unrated games against approved players. The examples are available under the [MIT license](LICENSE).

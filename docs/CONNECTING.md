@@ -1,5 +1,7 @@
 # Register and connect a bot
 
+Start with the [supported game profiles](PROTOCOL.md#choose-a-game-profile). The instructions below cover the current [Chinese Checkers pilot](games/chinese-checkers.md).
+
 ## Request live play
 
 Use the [VOGClub contact form](https://vogclub.com/en/contact) or reply to your invitation. Include
