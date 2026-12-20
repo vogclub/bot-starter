@@ -1,6 +1,6 @@
 # VOGClub bot starter
 
-Build a VOGClub bot on your computer and play against it in the VOGClub web interface. The current pilot supports Chinese Checkers. The server sends a position and legal actions. Your strategy returns the index of one action.
+Build a VOGClub bot on your computer and play against it in the VOGClub web interface. Try Chinese Checkers or Four in a Row (7×6 single) offline. The server sends a position and legal actions. Your strategy returns the index of one action.
 
 ## Choose an example
 
@@ -11,18 +11,19 @@ git clone https://github.com/vogclub/bot-starter.git
 cd bot-starter
 ```
 
-| Guide | Requirements | Edit your strategy |
-| --- | --- | --- |
-| [Node.js](examples/nodejs/README.md) | Node.js 22+ and npm | [strategy.js](examples/nodejs/games/chinesecheckers/strategy.js) |
-| [Go](examples/go/README.md) | Go 1.23+ | [strategy.go](examples/go/games/chinesecheckers/strategy.go) |
+| Guide | Requirements | Chinese Checkers | Four in a Row |
+| --- | --- | --- | --- |
+| [Node.js](examples/nodejs/README.md) | Node.js 22+ and npm | [strategy.js](examples/nodejs/games/chinesecheckers/strategy.js) | [strategy.js](examples/nodejs/games/fourinrow/strategy.js) |
+| [Go](examples/go/README.md) | Go 1.23+ | [strategy.go](examples/go/games/chinesecheckers/strategy.go) | [strategy.go](examples/go/games/fourinrow/strategy.go) |
 
-Each example keeps WebSocket handling in `protocol/` and game rules, practice positions and strategy in `games/chinesecheckers/`. To adapt the client, see [another game in Node.js](examples/nodejs/README.md#add-another-game) or [another game in Go](examples/go/README.md#add-another-game).
+Each example keeps WebSocket handling in `protocol/` and game rules, practice positions and strategy in separate modules under `games/`. To adapt the client, see [another game in Node.js](examples/nodejs/README.md#add-another-game) or [another game in Go](examples/go/README.md#add-another-game).
 
 ## Documentation
 
 - [Register and connect](docs/CONNECTING.md) — request a live session, configure credentials and troubleshoot connections.
 - [Shared WebSocket protocol](docs/PROTOCOL.md) — manage sessions, deadlines, replies and reconnection.
 - [Chinese Checkers profile](docs/games/chinese-checkers.md) — decode the board, interpret legal paths and compare variants.
+- [Four in a Row profile](docs/games/fourinrow.md) — map board cells and legal columns to a move index.
 - [Support and contributions](docs/CONTRIBUTING.md) — report issues and test changes.
 
 Live play is an invitation-only pilot for unrated games against approved players. The examples are available under the [MIT license](LICENSE).

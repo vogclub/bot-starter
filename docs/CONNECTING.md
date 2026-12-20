@@ -1,13 +1,13 @@
 # Register and connect a bot
 
-Start with the [supported game profiles](PROTOCOL.md#choose-a-game-profile). The instructions below cover the current [Chinese Checkers pilot](games/chinese-checkers.md).
+Start with the [supported game profiles](PROTOCOL.md#choose-a-game-profile). Both examples work offline. Confirm availability with the organizer before attempting a live session.
 
 ## Request live play
 
 Use the [VOGClub contact form](https://vogclub.com/en/contact) or reply to your invitation. Include
 
 - Preferred bot name and programming language
-- Two-player variant (10 marbles, 10 with long jumps, or 15)
+- Game and variant — Chinese Checkers (10 marbles, 10 with long jumps, or 15) or Four in a Row (7×6 single)
 - Your VOGClub nickname, any other testers and whether you prefer a private room
 - Proposed test times, time zone and preferred clock settings
 
@@ -21,12 +21,12 @@ The pilot allows one unrated game at a time against an approved human. Ask the o
 
 First complete the offline setup for your chosen client. From the repository root, switch to the directory below and stay there for the rest of the session.
 
-| Starter | Directory | Command in the shell block |
-| --- | --- | --- |
-| [Node.js](../examples/nodejs/README.md) | `cd examples/nodejs` | `node client.js` |
-| [Go](../examples/go/README.md) | `cd examples/go` | `go run .` |
+| Starter | Directory | Chinese Checkers | Four in a Row |
+| --- | --- | --- | --- |
+| [Node.js](../examples/nodejs/README.md) | `cd examples/nodejs` | `node client.js` | `node client.js fourinrow` |
+| [Go](../examples/go/README.md) | `cd examples/go` | `go run .` | `go run . fourinrow` |
 
-Use the block for your shell in a private terminal. **For Go, replace the line `node client.js` with `go run .`.** Use the exact address provided by the organizer. The token prompt hides input.
+Use the block for your shell in a private terminal. Replace the `node client.js` line with the command for your language and game above. Use the exact URL and token assigned to that bot. The token prompt hides input.
 
 ### Bash
 
@@ -84,7 +84,7 @@ To use more processor cores, run parallel searches inside your strategy and keep
 | Symptom | What to do |
 | --- | --- |
 | Handshake refused, 401 or 403 | Check the token and pilot access privately with the organizer. |
-| 404 or protocol negotiation failure | Verify the exact URL and ask whether the server supports `vog.cc.v1`. |
+| 404 or protocol negotiation failure | Verify the exact URL and check the selected [game and subprotocol](PROTOCOL.md#choose-a-game-profile). |
 | 409 | Another copy is connected with this token, or a lost connection has not expired yet. Stop duplicates and allow up to a minute. See [connection limits](#connection-limits). |
 | 429 | Too many connection attempts. Wait for the automatic retry. |
 | Ready but no game starts | Verify the room, approved player, variant and unrated challenge. |

@@ -16,6 +16,8 @@ npm ci --ignore-scripts
 npm test
 node demo.js
 npm run practice
+node demo.js fourinrow
+npm run practice -- fourinrow
 ```
 
 ### Go
@@ -26,6 +28,7 @@ go mod download
 go vet ./...
 go test -race ./...
 go run . -practice
+go run . -practice fourinrow
 ```
 
 Cover wire format changes with a loopback test and update the [shared protocol](PROTOCOL.md) or the affected [game profile](PROTOCOL.md#choose-a-game-profile). After installing dependencies, tests must work without live accounts, private data or connectivity beyond loopback.
