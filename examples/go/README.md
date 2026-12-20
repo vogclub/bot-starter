@@ -3,7 +3,7 @@
 Use Go 1.23 or newer. From the repository root, run
 
 ```sh
-cd go
+cd examples/go
 go mod download
 go test ./...
 go run . -practice
@@ -38,8 +38,8 @@ For a deeper search, use `ctx.Deadline()` to reserve time for returning your bes
 
 ## Live session
 
-Follow the [registration and credential instructions](../README.md#request-live-play). Run the terminal block from this directory, replacing `node client.js` with `go run .`. The program reads `VOG_URL` and `VOG_TOKEN` from the environment. Never put a token on the command line or in source control.
+Follow the [registration and credential instructions](../../docs/CONNECTING.md). Run the terminal block from this directory, replacing `node client.js` with `go run .`. The program reads `VOG_URL` and `VOG_TOKEN` from the environment. Never put a token on the command line or in source control.
 
 Wait for `Ready`, then invite the bot in the approved room. The client negotiates `vog.cc.v1`, keeps reading pings while choosing a move and retries transient failures with backoff. A lost connection does not pause the game clock. Stop with Ctrl+C between games.
 
-See [PROTOCOL.md](../PROTOCOL.md) for rules and wire examples. The repository's [MIT license](../LICENSE) covers this example.
+See [PROTOCOL.md](../../docs/PROTOCOL.md) for rules and wire examples. The repository's [MIT license](../../LICENSE) covers this example.

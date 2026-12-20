@@ -1,4 +1,4 @@
-module github.com/vogclub/bot-starter/go
+module github.com/vogclub/bot-starter/examples/go
 
 go 1.23.0
 
