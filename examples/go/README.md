@@ -62,3 +62,7 @@ Follow the [registration and credential instructions](../../docs/CONNECTING.md).
 Wait for `Ready`, then invite the bot in the approved room. The client negotiates the selected subprotocol, keeps reading pings while choosing a move and retries transient failures with backoff. A lost connection does not pause the game clock. Stop with Ctrl+C between games.
 
 See the [shared WebSocket protocol](../../docs/PROTOCOL.md) for sessions and timing and the [Chinese Checkers profile](../../docs/games/chinese-checkers.md) for coordinates, rules and example messages. The repository's [MIT license](../../LICENSE) covers this example.
+
+## Evaluation console
+
+With evaluation access, follow the [console guide](../../docs/EVALUATION.md) to request unrated Chinese Checkers games and review results.

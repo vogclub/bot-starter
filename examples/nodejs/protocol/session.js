@@ -41,13 +41,14 @@ function attach(ws, strategy, silenceMs = 20000) {
     if (typeof msg?.t !== 'string') return fatal('Missing frame type')
     if (msg.t === 'ready') {
       ready = true
-      ws.emit('ready')
+      ws.emit('ready', msg)
       return
     }
     if (msg.t === 'error') {
       ws.emit('notice', msg.code)
       return
     }
+    if (ready && msg.t.startsWith('eval.')) ws.emit('evaluation', msg)
     if (msg.t !== 'turn') return
     if (!ready || typeof msg.id !== 'string' || !/^[0-9a-f]{32}$/.test(msg.id) ||
         !Number.isSafeInteger(msg.seat) ||

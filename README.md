@@ -20,10 +20,11 @@ Each example keeps WebSocket handling in `protocol/` and game rules, practice po
 
 ## Documentation
 
+- [Unrated evaluation series](docs/EVALUATION.md) — request games against approved bots from the Go or Node.js console.
 - [Register and connect](docs/CONNECTING.md) — request a live session, configure credentials and troubleshoot connections.
 - [Shared WebSocket protocol](docs/PROTOCOL.md) — manage sessions, deadlines, replies and reconnection.
 - [Chinese Checkers profile](docs/games/chinese-checkers.md) — decode the board, interpret legal paths and compare variants.
 - [Four in a Row profile](docs/games/fourinrow.md) — map board cells and legal columns to a move index.
 - [Support and contributions](docs/CONTRIBUTING.md) — report issues and test changes.
 
-Live play is an invitation-only pilot for unrated games against approved players. The examples are available under the [MIT license](LICENSE).
+Live play is an invitation-only pilot for unrated games against approved players. Evaluation against bots requires a separate allowance. The examples are available under the [MIT license](LICENSE).

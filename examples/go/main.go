@@ -15,9 +15,19 @@ import (
 
 func main() {
 	practice := flag.Bool("practice", false, "try the strategy on offline positions")
+	evaluation := flag.Bool("evaluation", false, "Chinese Checkers v2 command console")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	if *evaluation {
+		if *practice || flag.NArg() != 0 {
+			log.Fatal("use -evaluation alone for Chinese Checkers")
+		}
+		if err := protocol.Evaluate(ctx, os.Getenv("VOG_URL"), os.Getenv("VOG_TOKEN"), "vog.cc.v2", chinesecheckers.Choose, os.Stdin); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := run(ctx, *practice, flag.Args()); err != nil {
 		log.Fatal(err)
 	}
