@@ -9,7 +9,7 @@ A client has two jobs. The **session** maintains the connection, tracks the curr
 | [Chinese Checkers](games/chinese-checkers.md) | `/v1/chinese` | `vog.cc.v1` |
 | [Four in a Row · 7×6 single](games/fourinrow.md) | `/v1/fourinrow` | `vog.fourinrow.v1` |
 
-Both profiles use the v1 session below. The examples run offline. Live availability depends on the assigned profile and room.
+Both profiles use the v1 session below. Chinese Checkers also offers an optional [evaluation extension](EVALUATION.md) via `vog.cc.v2`. The examples run offline. Live availability depends on the assigned profile and room.
 
 Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The path and subprotocol identify the game. The `turn` message has no separate game selector. The examples default to Chinese Checkers. Pass `fourinrow` to use the other profile.
 

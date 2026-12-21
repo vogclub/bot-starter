@@ -67,3 +67,7 @@ The [client](protocol/client.js) handles WSS authentication and reconnects. The 
 Follow the [registration and connection guide](../../docs/CONNECTING.md). Run the shell commands from this directory. The client reads `VOG_URL` and `VOG_TOKEN` from the environment and starts with `node client.js` for Chinese Checkers or `node client.js fourinrow` for Four in a Row.
 
 See the [shared WebSocket protocol](../../docs/PROTOCOL.md) for sessions and timing and the [Chinese Checkers profile](../../docs/games/chinese-checkers.md) for coordinates, rules and example messages.
+
+## Evaluation console
+
+With evaluation access, follow the [console guide](../../docs/EVALUATION.md) to request unrated Chinese Checkers games and review results.

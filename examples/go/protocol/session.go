@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -14,6 +15,8 @@ import (
 
 // Header contains the shared fields of a turn.
 type Header struct {
+	Series  string `json:"series,omitempty"`
+	Index   int    `json:"index,omitempty"`
 	Type    string `json:"t"`
 	ID      string `json:"id"`
 	Seat    int    `json:"seat"`
@@ -107,13 +110,14 @@ func startSearch[T Request](ctx context.Context, turn T, ms int, choose Strategy
 	return work, cancel, ch
 }
 
-func session[T Request](parent context.Context, c *websocket.Conn, choose Strategy[T]) (bool, error) {
+func session[T Request](parent context.Context, c *websocket.Conn, choose Strategy[T], control ...*console) (bool, error) {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
 	frames := make(chan []byte)
 	failed := make(chan error, 1)
 	go read(ctx, c, frames, failed)
 	ready := false
+	var commands chan string
 	var activeID string
 	var count int
 	var search context.Context
@@ -134,6 +138,10 @@ func session[T Request](parent context.Context, c *websocket.Conn, choose Strate
 			return ready, ctx.Err()
 		case err := <-failed:
 			return ready, err
+		case line := <-commands:
+			if err := sendCommand(c, line); err != nil {
+				return ready, err
+			}
 		case raw := <-frames:
 			// Future events may reuse game field names with unrelated types.
 			var fields map[string]json.RawMessage
@@ -141,10 +149,28 @@ func session[T Request](parent context.Context, c *websocket.Conn, choose Strate
 			if json.Unmarshal(raw, &fields) != nil || json.Unmarshal(fields["t"], &kind) != nil || kind == "" {
 				return ready, fmt.Errorf("%w: invalid frame type", errFatal)
 			}
+			if ready && len(control) > 0 && strings.HasPrefix(kind, "eval.") {
+				fmt.Println(string(raw))
+				continue
+			}
 			switch kind {
 			case "ready":
 				ready = true
 				log.Print("Ready")
+				if len(control) > 0 && commands == nil {
+					if !authorized(fields["capabilities"]) {
+						log.Print("Evaluation unavailable. Ordinary play remains enabled.")
+						continue
+					}
+					commands = make(chan string, 8)
+					control[0].active.Store(&commands)
+					defer control[0].active.Store(nil)
+					for _, line := range []string{`{"t":"eval.catalog"}`, `{"t":"eval.status"}`} {
+						if err := sendCommand(c, line); err != nil {
+							return ready, err
+						}
+					}
+				}
 			case "error":
 				var code string
 				_ = json.Unmarshal(fields["code"], &code)

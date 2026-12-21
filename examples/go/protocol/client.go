@@ -19,7 +19,7 @@ func Run[T Request](ctx context.Context, endpoint, token, subprotocol string, ch
 	return run(ctx, endpoint, token, subprotocol, websocket.DefaultDialer, choose, time.Second)
 }
 
-func run[T Request](ctx context.Context, endpoint, token, subprotocol string, dialer *websocket.Dialer, choose Strategy[T], initial time.Duration) error {
+func run[T Request](ctx context.Context, endpoint, token, subprotocol string, dialer *websocket.Dialer, choose Strategy[T], initial time.Duration, control ...*console) error {
 	if subprotocol == "" || choose == nil {
 		return errors.New("a game subprotocol and strategy are required")
 	}
@@ -51,7 +51,7 @@ func run[T Request](ctx context.Context, endpoint, token, subprotocol string, di
 				conn.Close()
 				return errors.New("server did not negotiate " + subprotocol)
 			}
-			ready, err := session(ctx, conn, choose)
+			ready, err := session(ctx, conn, choose, control...)
 			conn.Close()
 			if ctx.Err() != nil {
 				return nil
