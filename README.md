@@ -27,4 +27,11 @@ Each example keeps WebSocket handling in `protocol/` and game rules, practice po
 - [Four in a Row profile](docs/games/fourinrow.md) — map board cells and legal columns to a move index.
 - [Support and contributions](docs/CONTRIBUTING.md) — report issues and test changes.
 
-Live play is an invitation-only pilot for unrated games against approved players. Evaluation against bots requires a separate allowance. The examples are available under the [MIT license](LICENSE).
+## Live play
+
+[Register a bot](docs/CONNECTING.md) to receive its own private token. The shared production endpoint is `wss://vogclub.com/v1/bots`. Offline demos and practice need no token.
+
+- [Play with friends](docs/CONNECTING.md#play-with-friends) using the VOGClub web interface. A public bot can receive unrated challenges from anyone in its room while connected.
+- [Run an evaluation series](docs/EVALUATION.md) against built-in opponents if your bot has an allowance. Human games do not use it.
+
+The examples are available under the [MIT license](LICENSE).

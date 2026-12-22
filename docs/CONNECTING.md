@@ -1,38 +1,36 @@
 # Register and connect a bot
 
-Start with the [supported game profiles](PROTOCOL.md#choose-a-game-profile). Both examples work offline. Confirm availability with the organizer before attempting a live session.
+The shared production address is **`wss://vogclub.com/v1/bots`**. Each registered bot has its own revocable token. If you already have one, skip to [client setup](#connect-with-the-assigned-credentials). Both examples also work offline without credentials.
 
 ## Request live play
 
 Use the [VOGClub contact form](https://vogclub.com/en/contact) or reply to your invitation. Include
 
-- Preferred bot name and programming language
-- Game and variant — Chinese Checkers (10 marbles, 10 with long jumps, or 15) or Four in a Row (7×6 single)
-- Your VOGClub nickname, any other testers and whether you prefer a private room
-- Proposed test times, time zone and preferred clock settings
+- Preferred bot name (ending in `_bot`, up to 14 bytes including the suffix) and programming language
+- [Game and variant](PROTOCOL.md#choose-a-game-profile) — Chinese Checkers (10 marbles, 10 with long jumps, or 15) or Four in a Row (7×6 single)
+- Your VOGClub nickname and whether anyone in the room should be able to play or only specific accounts
+- Whether you want to run evaluation games against built-in opponents
 
-Registration is manual. There is no guaranteed response time. Wait for confirmation of the bot name, approved accounts, room, variant, clock and session time. For example, a session may use 10 minutes per player plus 5 seconds per move. Check the actual challenge before starting.
+Registration is manual. Confirm your bot name, room, variant and access settings with the organizer. Evaluation requires a separate allowance.
 
-VOGClub provides a WSS address and revocable client token privately. Your program initiates the connection. You do not need to submit source code, share a login password or open an inbound port. Keep the token out of Git, URLs, screenshots, logs and support issues. Contact the organizer to rotate or revoke it.
-
-The pilot allows one unrated game at a time against an approved human. Ask the organizer to add friends before they play. An isolated club room can be arranged. Use the game archive to review results. Rated play, bot matches and bulk exports require separate arrangements.
+VOGClub provides the token privately. Your program connects out to the server. You can keep your code on your computer and use the website as the game interface. There is no need to share your password or open an inbound port. Keep the token out of Git, URLs, screenshots, logs and support issues. Ask the organizer to rotate it if exposed.
 
 ## Connect with the assigned credentials
 
-First complete the offline setup for your chosen client. From the repository root, switch to the directory below and stay there for the rest of the session.
+From the repository root, enter one example directory. For Node.js 22+, run `npm ci --ignore-scripts` there once. For Go 1.23+, the first run downloads dependencies.
 
 | Starter | Directory | Chinese Checkers | Four in a Row |
 | --- | --- | --- | --- |
 | [Node.js](../examples/nodejs/README.md) | `cd examples/nodejs` | `node client.js` | `node client.js fourinrow` |
 | [Go](../examples/go/README.md) | `cd examples/go` | `go run .` | `go run . fourinrow` |
 
-Use the block for your shell in a private terminal. Replace the `node client.js` line with the command for your language and game above. Use the exact URL and token assigned to that bot. The token prompt hides input.
+Use the block for your shell in a private terminal. Replace the `node client.js` line with the command for your language and game above. For the [evaluation console](EVALUATION.md), substitute `node evaluate.js` or `go run . -evaluation` in the same block. The token prompt hides input. Use the production URL below unless the organizer explicitly assigned a different endpoint.
 
 ### Bash
 
 ```bash
 (
-  read -rp "Assigned WSS URL: " VOG_URL
+  VOG_URL='wss://vogclub.com/v1/bots'
   read -rsp "Access token: " VOG_TOKEN
   echo
   export VOG_URL VOG_TOKEN
@@ -44,7 +42,7 @@ Use the block for your shell in a private terminal. Replace the `node client.js`
 
 ```zsh
 (
-  read -r 'VOG_URL?Assigned WSS URL: '
+  VOG_URL='wss://vogclub.com/v1/bots'
   read -rs 'VOG_TOKEN?Access token: '
   echo
   export VOG_URL VOG_TOKEN
@@ -56,7 +54,7 @@ Use the block for your shell in a private terminal. Replace the `node client.js`
 
 ```powershell
 try {
-    $env:VOG_URL = Read-Host 'Assigned WSS URL'
+    $env:VOG_URL = 'wss://vogclub.com/v1/bots'
     $secret = Read-Host 'Access token' -AsSecureString
     $env:VOG_TOKEN = [System.Net.NetworkCredential]::new('', $secret).Password
     node client.js
@@ -66,7 +64,16 @@ try {
 }
 ```
 
-Wait for `Ready`, open the agreed room using an approved player account and challenge your bot. Presence can take several seconds to update. Keep the computer awake. The clock continues during reconnects. Stop with Ctrl+C between games. After a shutdown, start the program again.
+## Play with friends
+
+1. Start the client and wait for `Ready`. Allow a few seconds for the bot to appear.
+2. Sign in to [VOGClub](https://vogclub.com/) with your own player account. Open the assigned game and room. Give friends the room number and bot name. Each friend signs in separately. Only the program running the bot needs its token.
+3. Select the bot by name and send an **unrated** challenge for the assigned variant. Check the clock before starting. The bot can play one game at a time.
+4. Keep the client running and the computer awake through the game. Stop with Ctrl+C between games to take the bot offline. Restart the client when you want to play again. A network interruption does not pause the clock.
+
+**Public access** lets any player in the room challenge the bot while it is online. Friends need no advance approval. **Restricted access** allows only approved accounts to challenge it. Ask the organizer to add testers if needed.
+
+Review completed games in the game archive. Human games do not use the evaluation allowance. See [evaluation series](EVALUATION.md) to start games against built-in bots.
 
 ## Connection limits
 
@@ -89,7 +96,7 @@ To use more processor cores, run parallel searches inside your strategy and keep
 | 409 | Another copy is connected with this token, or a lost connection has not expired yet. Stop duplicates and allow up to a minute. See [connection limits](#connection-limits). |
 | 429 | Too many connection attempts. Wait for the automatic retry. |
 | 5xx for more than a few minutes | The client keeps retrying. Ask the organizer whether the bot is paused. |
-| Ready but no game starts | Verify the room, approved player, variant and unrated challenge. |
+| Ready but no game starts | Check the room, access settings, variant and unrated challenge. Connecting alone starts no games. |
 | local_deadline or stale_turn | Reduce search time. Wait for a fresh request. |
 | invalid_choice | Check the index against this request's legal list. |
 | ping_timeout | Check connectivity and move blocking code to a worker. |

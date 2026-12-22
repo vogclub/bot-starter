@@ -6,7 +6,7 @@ Play one game with two seats. Seat 1 starts. Drop a disc into the lowest empty c
 
 Follow the setup guide for [Node.js](../../examples/nodejs/README.md) or [Go](../../examples/go/README.md). In the example directory, run `npm run practice -- fourinrow` or `go run . -practice fourinrow`. No token is needed.
 
-For live play, [request a session](../CONNECTING.md) and wait for confirmation. The profile uses the path `/v1/fourinrow` or the shared `/v1/bots`, as assigned, and WebSocket subprotocol `vog.fourinrow.v1`. The [shared protocol](../PROTOCOL.md) defines authorization, timing, errors and reconnection.
+For live play, [request a session](../CONNECTING.md) and wait for confirmation. The profile uses the shared path `/v1/bots` (legacy `/v1/fourinrow` only if assigned), and WebSocket subprotocol `vog.fourinrow.v1`. The [shared protocol](../PROTOCOL.md) defines authorization, timing, errors and reconnection.
 
 ## Turn and move example
 
