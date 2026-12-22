@@ -11,22 +11,25 @@ A client has two jobs. The **session** maintains the connection, tracks the curr
 
 Both profiles use the v1 session below. Chinese Checkers also offers an optional [evaluation extension](EVALUATION.md) via `vog.cc.v2`. The examples run offline. Live availability depends on the assigned profile and room.
 
-Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The path and subprotocol identify the game. The `turn` message has no separate game selector. The examples default to Chinese Checkers. Pass `fourinrow` to use the other profile.
+Some bots receive the shared address `/v1/bots` instead of a game path. It serves every profile, and the token decides which game the bot plays. The subprotocol is required there and must match that game. Always use the exact URL you were given.
+
+Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The assigned URL and subprotocol identify the game. The `turn` message has no separate game selector. The examples default to Chinese Checkers. Pass `fourinrow` to use the other profile.
 
 ## Connection
 
 Connect to the assigned WSS URL with standard certificate and hostname verification. Send `Authorization: Bearer <token>` in the HTTP upgrade request. Use a native WebSocket client that supports custom headers. Do not follow redirects, add query parameters, include an Origin header or put credentials in the URL. Only one connection may be active for a bot. See [connection limits](CONNECTING.md#connection-limits) before running several copies.
 
-Offer the WebSocket subprotocol listed for your game and verify the server selected it. See the profile for legacy behavior.
+Offer the WebSocket subprotocol listed for your game and verify the server selected it. See the profile for legacy behavior, which applies only to the game paths.
 
 | HTTP status | Client action |
 | --- | --- |
 | 101 | Wait for ready before sending anything. |
+| 400 | Stop. On `/v1/bots` the subprotocol is missing or belongs to a different game than the token. |
 | 401, 403 | Stop and check credentials or access. |
 | 404 | Stop and verify the exact URL and absence of Origin and query parameters. |
 | 409 | Another connection is active for this bot. The existing connection is kept. Retry with backoff. |
 | 429 | Rate limited. Wait at least one second and back off. |
-| 5xx | Retry with backoff. |
+| 5xx | The service is unavailable, or the bot is paused by its organizer. The token remains valid. Retry with backoff. |
 
 Frames are UTF-8 JSON text. Ignore unfamiliar frame types and additional fields. No application heartbeat, login frame, invitations or chat are needed.
 

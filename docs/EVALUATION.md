@@ -37,7 +37,7 @@ Pause prevents further starts. Resume requires the original engine label. Cancel
 
 ## Wire contract
 
-Offer only `vog.cc.v2` on the assigned `/v1/chinese` endpoint and verify the negotiated value. The [shared connection and move rules](PROTOCOL.md) apply. A v2 session without permission receives an empty capabilities array. Evaluation turns include a series UUID and a one-based `index`. Return the usual `move` with the turn ID. Command responses and notifications never replace a turn.
+Offer only `vog.cc.v2` on the assigned endpoint (`/v1/chinese` or the shared `/v1/bots`) and verify the negotiated value. The [shared connection and move rules](PROTOCOL.md) apply. A v2 session without permission receives an empty capabilities array. Evaluation turns include a series UUID and a one-based `index`. Return the usual `move` with the turn ID. Command responses and notifications never replace a turn.
 
 Send JSON text frames up to 4096 bytes, at most three commands per second with a burst of six. Excess traffic can close the connection. Every request requires a nonzero UUID `rid`. A response echoes it. For example, a complete wire request is
 
