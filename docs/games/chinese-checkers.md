@@ -4,11 +4,11 @@ Read the [shared WebSocket protocol](../PROTOCOL.md) for authentication, request
 
 | Setting | Value |
 | --- | --- |
-| Path on the assigned WSS host | `/v1/chinese` |
+| Path on the assigned WSS host | `/v1/chinese` or the shared `/v1/bots`, as assigned |
 | WebSocket subprotocol | `vog.cc.v1` |
 | Examples | [Node.js](../../examples/nodejs/README.md) and [Go](../../examples/go/README.md) |
 
-All three variants use the same connection settings. Read `pieces` and `long` on each turn to identify the variant. Both examples require the negotiated subprotocol. Legacy clients that omit it receive ready and turn frames only. The server silently ignores their invalid or obsolete responses.
+All three variants use the same connection settings. Read `pieces` and `long` on each turn to identify the variant. Both examples require the negotiated subprotocol. On `/v1/chinese`, legacy clients that omit it receive ready and turn frames only. The server silently ignores their invalid or obsolete responses.
 
 ## Turn and move example
 

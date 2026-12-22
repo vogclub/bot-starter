@@ -84,9 +84,11 @@ To use more processor cores, run parallel searches inside your strategy and keep
 | Symptom | What to do |
 | --- | --- |
 | Handshake refused, 401 or 403 | Check the token and pilot access privately with the organizer. |
+| 400 | Start the client for the game assigned to this token. Check the [game and subprotocol](PROTOCOL.md#choose-a-game-profile). |
 | 404 or protocol negotiation failure | Verify the exact URL and check the selected [game and subprotocol](PROTOCOL.md#choose-a-game-profile). |
 | 409 | Another copy is connected with this token, or a lost connection has not expired yet. Stop duplicates and allow up to a minute. See [connection limits](#connection-limits). |
 | 429 | Too many connection attempts. Wait for the automatic retry. |
+| 5xx for more than a few minutes | The client keeps retrying. Ask the organizer whether the bot is paused. |
 | Ready but no game starts | Verify the room, approved player, variant and unrated challenge. |
 | local_deadline or stale_turn | Reduce search time. Wait for a fresh request. |
 | invalid_choice | Check the index against this request's legal list. |
