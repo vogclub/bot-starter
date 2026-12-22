@@ -4,16 +4,15 @@ A client has two jobs. The **session** maintains the connection, tracks the curr
 
 ## Choose a game profile
 
-| Game profile | WSS path | WebSocket subprotocol |
+Use `wss://vogclub.com/v1/bots` for shared production access. The token identifies the bot and its assigned game. Offer the matching subprotocol during the WebSocket upgrade. The `turn` message has no game selector.
+
+| Game profile | Subprotocol | Starter mode |
 | --- | --- | --- |
-| [Chinese Checkers](games/chinese-checkers.md) | `/v1/chinese` | `vog.cc.v1` |
-| [Four in a Row · 7×6 single](games/fourinrow.md) | `/v1/fourinrow` | `vog.fourinrow.v1` |
+| [Chinese Checkers](games/chinese-checkers.md) | `vog.cc.v1` | Default |
+| [Chinese Checkers with evaluation](EVALUATION.md) | `vog.cc.v2` | Evaluation console |
+| [Four in a Row · 7×6 single](games/fourinrow.md) | `vog.fourinrow.v1` | Pass `fourinrow` |
 
-Both profiles use the v1 session below. Chinese Checkers also offers an optional [evaluation extension](EVALUATION.md) via `vog.cc.v2`. The examples run offline. Live availability depends on the assigned profile and room.
-
-Some bots receive the shared address `/v1/bots` instead of a game path. It serves every profile, and the token decides which game the bot plays. The subprotocol is required there and must match that game. Always use the exact URL you were given.
-
-Select the profile before connecting, using the URL assigned at [registration](CONNECTING.md). The assigned URL and subprotocol identify the game. The `turn` message has no separate game selector. The examples default to Chinese Checkers. Pass `fourinrow` to use the other profile.
+The legacy paths `/v1/chinese` and `/v1/fourinrow` apply only if explicitly assigned. When moving to the shared service, use the new token and replace the entire old URL. Do not append a game name, room number or bot identifier.
 
 ## Connection
 

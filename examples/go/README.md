@@ -65,4 +65,4 @@ See the [shared WebSocket protocol](../../docs/PROTOCOL.md) for sessions and tim
 
 ## Evaluation console
 
-With evaluation access, follow the [console guide](../../docs/EVALUATION.md) to request unrated Chinese Checkers games and review results.
+With evaluation access, use `go run . -evaluation` in the [connection block](../../docs/CONNECTING.md#connect-with-the-assigned-credentials) for `wss://vogclub.com/v1/bots`. Stop the ordinary client first. The console reads your quota automatically. Follow the [console guide](../../docs/EVALUATION.md) to start an unrated series and review results.
