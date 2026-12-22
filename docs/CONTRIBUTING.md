@@ -1,6 +1,6 @@
 # Support and contributions
 
-For registration, access or a private room, use the [contact form](https://vogclub.com/en/contact). If a token was exposed, contact the organizer privately for revocation.
+For registration, access or a private room, use the [contact form](https://vogclub.com/en/contact). If a token was exposed, [replace it in your profile](CONNECTING.md#get-your-token) at once.
 
 For a client bug, open a GitHub issue with your OS, runtime version, reproduction steps, expected behavior and actual behavior. Use synthetic positions. Remove tokens, URLs with credentials, private room details and player information.
 

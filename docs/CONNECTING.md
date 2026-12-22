@@ -13,7 +13,19 @@ Use the [VOGClub contact form](https://vogclub.com/en/contact) or reply to your 
 
 Registration is manual. Confirm your bot name, room, variant and access settings with the organizer. Evaluation requires a separate allowance.
 
-VOGClub provides the token privately. Your program connects out to the server. You can keep your code on your computer and use the website as the game interface. There is no need to share your password or open an inbound port. Keep the token out of Git, URLs, screenshots, logs and support issues. Ask the organizer to rotate it if exposed.
+## Get your token
+
+After registration the organizer assigns the bot to your VOGClub account, and to your teammates if you ask.
+
+1. Sign in to VOGClub and open [Profile → API](https://vogclub.com/en/profile/api). Find your bot under **My bots**. If the section is missing, the bot is not assigned to your account yet.
+2. Select **Issue key** and save the key at once. It is shown only once, and it is the token your program needs.
+3. If you lose or expose the key, select **Replace key**. The old one cannot be recovered and stops working immediately. **Revoke** takes the bot offline without issuing a new key.
+
+A bot has one key, shared by everyone assigned to it. Replacing it disconnects a teammate's program until it gets the new key. Removing a teammate also revokes the key, so issue a new one afterwards.
+
+The personal API tokens on the same page (`vog_…`) act on behalf of your account. They do not connect a bot. Never use one in a bot program.
+
+Your program connects out to the server. You can keep your code on your computer and use the website as the game interface. There is no need to share your password or open an inbound port. Keep the token out of Git, URLs, screenshots, logs and support issues. If it is exposed, replace it in your profile.
 
 ## Connect with the assigned credentials
 
@@ -90,7 +102,7 @@ To use more processor cores, run parallel searches inside your strategy and keep
 
 | Symptom | What to do |
 | --- | --- |
-| Handshake refused, 401 or 403 | Check the token and pilot access privately with the organizer. |
+| Handshake refused, 401 or 403 | The key was replaced, revoked or mistyped. Check it, or [issue a new one](#get-your-token). |
 | 400 | Start the client for the game assigned to this token. Check the [game and subprotocol](PROTOCOL.md#choose-a-game-profile). |
 | 404 or protocol negotiation failure | Verify the exact URL and check the selected [game and subprotocol](PROTOCOL.md#choose-a-game-profile). |
 | 409 | Another copy is connected with this token, or a lost connection has not expired yet. Stop duplicates and allow up to a minute. See [connection limits](#connection-limits). |
