@@ -38,7 +38,9 @@ async function play(players, opening, budgetMs) {
 
 async function main() {
   const budgetMs = Number(process.argv[2] ?? 100)
-  if (!(budgetMs > 0)) throw Error('Expected a budget in milliseconds')
+  if (!Number.isSafeInteger(budgetMs) || budgetMs <= 0) {
+    throw Error('Expected a positive integer budget in milliseconds')
+  }
   const strategy = require('./strategy')
   for (const mine of [1, 2]) {
     const total = {wins: 0, draws: 0, losses: 0}, lost = []
