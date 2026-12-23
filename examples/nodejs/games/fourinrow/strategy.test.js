@@ -2,7 +2,8 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {practice} = require('../../protocol/practice')
 const game = require('./index')
-const {choose} = require('./sample')
+const {choose, landing} = require('./sample')
+const {play} = require('./match')
 
 for (const [name, moves, target] of [
   ['center', [], 3],
@@ -36,4 +37,24 @@ test('practice sends an index even after a column fills', async () => {
   assert.deepEqual(output, ['Seat 1: choice 3 → column 3', 'Seat 2: choice 3 → column 3',
     'Seat 1: choice 3 → column 3',
     'Seat 1: choice 2 → column 3'])
+})
+
+test('column 4 in the third exercise wins against every reply', () => {
+  const turn = game.openings()[2]
+  const drop = (board, col, seat) => board.map((cell, i) =>
+    i === landing(board, col) * 7 + col ? seat : cell)
+  const fork = drop(turn.board, 4, 1)
+  for (const reply of turn.legal) {
+    const board = drop(fork, reply, 2)
+    const col = turn.legal[choose({...turn, board})]
+    const row = drop(board, col, 1).slice(0, 7)
+    assert.ok([0, 1, 2, 3].some(c => row.slice(c, c + 4).every(cell => cell === 1)))
+  }
+})
+
+test('a match applies the same choice check as the live client', async () => {
+  for (const bad of ['0', -1, 7, 0.5, undefined]) {
+    const player = {choose: () => bad}
+    await assert.rejects(play([player, player], [3, 3], 100), RangeError)
+  }
 })
