@@ -1,4 +1,5 @@
-const {choose, landing} = require('./strategy')
+const {choose} = require('./strategy')
+const {landing} = require('./sample')
 const subprotocol = 'vog.fourinrow.v1'
 
 // Synthetic positions use the same bottom-up order as a live turn.

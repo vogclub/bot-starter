@@ -28,7 +28,7 @@ node demo.js fourinrow
 npm run practice -- fourinrow
 ```
 
-Edit the [Four in a Row strategy](games/fourinrow/strategy.js). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
+Edit the [Four in a Row strategy](games/fourinrow/strategy.js). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. Tests for the original logic import [sample.js](games/fourinrow/sample.js) directly, so your choices can differ. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
 
 ## Chinese Checkers strategy
 

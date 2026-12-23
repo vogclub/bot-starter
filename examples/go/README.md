@@ -26,7 +26,7 @@ After the setup above, run the following in this directory. Omitting the game na
 go run . -practice fourinrow
 ```
 
-Edit the [Four in a Row strategy](games/fourinrow/strategy.go). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
+Edit the [Four in a Row strategy](games/fourinrow/strategy.go). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. The tests in this package check the choices of the bundled strategy. Update them when you replace it. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
 
 ## Chinese Checkers strategy
 
