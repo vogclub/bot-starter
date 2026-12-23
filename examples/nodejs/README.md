@@ -28,7 +28,7 @@ node demo.js fourinrow
 npm run practice -- fourinrow
 ```
 
-Edit the [Four in a Row strategy](games/fourinrow/strategy.js). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. Tests for the original logic import [sample.js](games/fourinrow/sample.js) directly, so your choices can differ. The third exercise rewards looking ahead: column 4 makes an open three, which the bundled strategy misses. To measure a new strategy, run `node games/fourinrow/match.js`. It plays your strategy against the sample from all 49 two-move openings, once per seat. Pass a larger budget in milliseconds for a slower, stronger run. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
+Edit the [Four in a Row strategy](games/fourinrow/strategy.js). The example takes an immediate win, blocks a threat or prefers the center. The last exercise prints `Seat 1: choice 2 → column 3` because column 0 is full. Tests for the original logic import [sample.js](games/fourinrow/sample.js) directly, so your choices can differ. The third exercise rewards looking ahead: column 4 makes an open three, which the bundled strategy misses. To measure a new strategy, run `node games/fourinrow/match.js`. It plays your strategy against the sample from all 49 two-move openings, once per seat. Pass a larger budget in milliseconds for a slower, stronger run. The match does not enforce the budget, so a strategy has to watch it itself. Practice checks the real client and its deadline. See the [7×6 single rules and wire example](../../docs/games/fourinrow.md).
 
 ## Chinese Checkers strategy
 

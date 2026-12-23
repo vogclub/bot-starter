@@ -5,6 +5,14 @@ function budget(think) {
   return limit - Math.min(500, Math.floor(limit / 5))
 }
 
+// Reject anything the live client would refuse, including numeric strings.
+function checkChoice(choice, count) {
+  if (!Number.isInteger(choice) || choice < 0 || choice >= count) {
+    throw new RangeError('Return a zero-based index into turn.legal')
+  }
+  return choice
+}
+
 // One decision at a time. A new turn invalidates even a still-running search.
 function attach(ws, strategy, silenceMs = 20000) {
   let active, heartbeat, ready = false
@@ -71,9 +79,7 @@ function attach(ws, strategy, silenceMs = 20000) {
       const choice = await strategy(msg, {signal: controller.signal, budgetMs: ms})
       if (controller.signal.aborted || ws.readyState !== WebSocket.OPEN) return
       if (performance.now() >= deadline) return expired()
-      if (!Number.isInteger(choice) || choice < 0 || choice >= count) {
-        throw new RangeError('Return a zero-based index into turn.legal')
-      }
+      checkChoice(choice, count)
       clearTimeout(active.timer)
       active = undefined
       ws.send(JSON.stringify({t: 'move', id, choice}))
@@ -83,4 +89,4 @@ function attach(ws, strategy, silenceMs = 20000) {
   })
   return ws
 }
-module.exports = {attach, budget}
+module.exports = {attach, budget, checkChoice}

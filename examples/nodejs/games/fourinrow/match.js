@@ -1,10 +1,9 @@
 // Play strategy.js against sample.js from every two-move opening, once per seat.
+// The budget is passed to the strategy but not enforced. A slow strategy only
+// slows the match down. Use practice to check the real client and its deadline.
 // Usage: node games/fourinrow/match.js [budget in ms, default 100]
-const strategy = require('./strategy')
 const sample = require('./sample')
-
-const budgetMs = Number(process.argv[2] ?? 100)
-if (!(budgetMs > 0)) throw Error('Expected a budget in milliseconds')
+const {checkChoice} = require('../../protocol/session')
 
 function connected(board, seat) {
   for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
@@ -18,7 +17,7 @@ function connected(board, seat) {
 }
 
 // Return the winning seat, or 0 for a draw.
-async function play(players, opening) {
+async function play(players, opening, budgetMs) {
   const board = Array(42).fill(0)
   for (let n = 0; n < 42; n++) {
     const seat = n % 2 + 1
@@ -28,8 +27,8 @@ async function play(players, opening) {
       const turn = {t: 'turn', id: '0'.repeat(32), seat, think_ms: budgetMs,
         preset: 'single', width: 7, height: 6, board: [...board], legal: [...legal]}
       const signal = new AbortController().signal
-      col = legal[await players[seat - 1].choose(turn, {signal, budgetMs})]
-      if (col === undefined) throw Error('Return a zero-based index into turn.legal')
+      const choice = await players[seat - 1].choose(turn, {signal, budgetMs})
+      col = legal[checkChoice(choice, legal.length)]
     }
     board[sample.landing(board, col) * 7 + col] = seat
     if (connected(board, seat)) return seat
@@ -38,15 +37,21 @@ async function play(players, opening) {
 }
 
 async function main() {
+  const budgetMs = Number(process.argv[2] ?? 100)
+  if (!(budgetMs > 0)) throw Error('Expected a budget in milliseconds')
+  const strategy = require('./strategy')
   for (const mine of [1, 2]) {
-    const total = {wins: 0, draws: 0, losses: 0}
+    const total = {wins: 0, draws: 0, losses: 0}, lost = []
     for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) {
       const players = mine === 1 ? [strategy, sample] : [sample, strategy]
-      const winner = await play(players, [a, b])
+      const winner = await play(players, [a, b], budgetMs)
       total[winner === 0 ? 'draws' : winner === mine ? 'wins' : 'losses']++
+      if (winner === 3 - mine) lost.push(a + '-' + b)
     }
-    console.log(`Seat ${mine}: ${total.wins} wins, ${total.draws} draws, ${total.losses} losses`)
+    console.log(`Seat ${mine}: wins ${total.wins}, draws ${total.draws}, losses ${total.losses}`)
+    if (lost.length) console.log('  Lost openings (columns): ' + lost.join(', '))
   }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1 })
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1 })
+module.exports = {play}
