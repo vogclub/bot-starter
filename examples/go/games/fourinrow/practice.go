@@ -25,7 +25,7 @@ func opening(cols ...int) Turn {
 }
 
 func Practice(ctx context.Context) error {
-	for _, t := range []Turn{opening(), opening(0, 6, 1, 6, 2), opening(0, 0, 0, 0, 0, 0, 1, 5, 2, 6)} {
+	for _, t := range []Turn{opening(), opening(0, 6, 1, 6, 2), opening(3, 0, 2, 0), opening(0, 0, 0, 0, 0, 0, 1, 5, 2, 6)} {
 		work, cancel := context.WithTimeout(ctx, protocol.Budget(t.ThinkMS))
 		i, err := Choose(work, t)
 		cancel()

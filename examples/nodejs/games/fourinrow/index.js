@@ -16,7 +16,8 @@ function opening(...cols) {
 }
 
 function openings() {
-  return [opening(), opening(0, 6, 1, 6, 2), opening(0, 0, 0, 0, 0, 0, 1, 5, 2, 6)]
+  return [opening(), opening(0, 6, 1, 6, 2), opening(3, 0, 2, 0),
+    opening(0, 0, 0, 0, 0, 0, 1, 5, 2, 6)]
 }
 
 function describe(turn, choice) {
