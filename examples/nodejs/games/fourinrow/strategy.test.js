@@ -23,7 +23,7 @@ for (const [name, moves, target] of [
 })
 
 test('invalid and cancelled decisions', () => {
-  const [t, , full] = game.openings()
+  const [t, , , full] = game.openings()
   assert.throws(() => choose({...full, legal: [0]}), /column/)
   assert.throws(() => choose({...t, preset: 'classic'}), /single/)
   assert.throws(() => choose(t, {signal: AbortSignal.abort()}), {name: 'AbortError'})
@@ -34,5 +34,6 @@ test('practice sends an index even after a column fills', async () => {
   await practice({...game, choose}, line => output.push(line))
   assert.equal(game.subprotocol, 'vog.fourinrow.v1')
   assert.deepEqual(output, ['Seat 1: choice 3 → column 3', 'Seat 2: choice 3 → column 3',
+    'Seat 1: choice 3 → column 3',
     'Seat 1: choice 2 → column 3'])
 })
