@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {practice} = require('../../protocol/practice')
 const game = require('./index')
+const {choose} = require('./sample')
 
 for (const [name, moves, target] of [
   ['center', [], 3],
@@ -18,19 +19,19 @@ for (const [name, moves, target] of [
     t.seat = 3 - t.seat
   }
   t.legal = Object.freeze(t.legal.filter(c => !t.board[35 + c]).reverse())
-  assert.equal(game.choose(t), t.legal.indexOf(target))
+  assert.equal(choose(t), t.legal.indexOf(target))
 })
 
 test('invalid and cancelled decisions', () => {
   const [t, , full] = game.openings()
-  assert.throws(() => game.choose({...full, legal: [0]}), /column/)
-  assert.throws(() => game.choose({...t, preset: 'classic'}), /single/)
-  assert.throws(() => game.choose(t, {signal: AbortSignal.abort()}), {name: 'AbortError'})
+  assert.throws(() => choose({...full, legal: [0]}), /column/)
+  assert.throws(() => choose({...t, preset: 'classic'}), /single/)
+  assert.throws(() => choose(t, {signal: AbortSignal.abort()}), {name: 'AbortError'})
 })
 
 test('practice sends an index even after a column fills', async () => {
   const output = []
-  await practice(game, line => output.push(line))
+  await practice({...game, choose}, line => output.push(line))
   assert.equal(game.subprotocol, 'vog.fourinrow.v1')
   assert.deepEqual(output, ['Seat 1: choice 3 → column 3', 'Seat 2: choice 3 → column 3',
     'Seat 1: choice 2 → column 3'])
